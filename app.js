@@ -1691,6 +1691,15 @@
     { key: "condition", label: "General shop condition" },
     { key: "maintenance", label: "Maintenance / equipment issues" }
   ];
+  // Tuesday Deep Clean (Nicole, Dec 1, 2026) — its own section in the shop
+  // check, done with the steamer every Tuesday. Edgewater + Pinecrest only.
+  var LOC_DEEP_CLEAN = [
+    { key: "dc_shampoo", label: "Shampoo bowls — deep clean (steamer)" },
+    { key: "dc_stand", label: "Product stand — deep clean (steamer)" }
+  ];
+  function locDeepCleanApplies() {
+    return locLocation === "Miami / Edgewater" || locLocation === "Pinecrest";
+  }
   var locMode = "";
   var locLocation = "";
   var locShopOnly = false;
@@ -1719,6 +1728,9 @@
     $("#locHint").textContent = "Quick in-shop check for " + location + ". Two short steps \u2014 big buttons, no essays.";
     $("#locCard").style.display = "";
     initLoc();
+    // Tuesday Deep Clean section shows for Edgewater + Pinecrest only.
+    var dcGroup = $("#locDeepCleanGroup");
+    if (dcGroup) dcGroup.style.display = locDeepCleanApplies() ? "" : "none";
     // Default to full check-in; manager can switch to shop-check-only (inventory is monthly).
     locPickMode(false);
   }
@@ -1740,6 +1752,17 @@
       "</div></div></div>";
   }
 
+  function locCheckItemHtml(c) {
+    return '<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px">' +
+      "<b>" + escapeHtml(c.label) + "</b>" +
+      segHtml("lchk_" + c.key, [["Pass", "ok"], ["Issue", "no"]]) +
+      '<div class="uploader" data-upload="loc_' + c.key + '" style="margin-top:10px">' +
+      '<label class="upload-btn"><input type="file" class="upload-input" accept="image/*,application/pdf" multiple>\ud83d\udcf7 Add photo</label>' +
+      '<div class="thumbs"></div></div>' +
+      '<div class="field" data-lnoteswrap="' + c.key + '" style="display:none;margin-top:10px"><label>What\u2019s wrong? *</label>' +
+      '<textarea data-lnotes="' + c.key + '" placeholder="Quick note"></textarea></div></div>';
+  }
+
   function buildLocForms() {
     var inv = '<div class="group"><h3>What\u2019s on the shelf?</h3>' +
       '<p class="group-note">Enter how many you have on hand (leave blank if you have none), and how many to order.</p>' +
@@ -1750,16 +1773,13 @@
 
     var shop = '<div class="group"><h3>Walk the shop</h3>' +
       '<p class="group-note">Tap <b>Pass</b> or <b>Issue</b> for each. Add a photo and a quick note for anything wrong.</p>';
-    LOC_CHECKS.forEach(function (c) {
-      shop += '<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px">' +
-        "<b>" + escapeHtml(c.label) + "</b>" +
-        segHtml("lchk_" + c.key, [["Pass", "ok"], ["Issue", "no"]]) +
-        '<div class="uploader" data-upload="loc_' + c.key + '" style="margin-top:10px">' +
-        '<label class="upload-btn"><input type="file" class="upload-input" accept="image/*,application/pdf" multiple>\ud83d\udcf7 Add photo</label>' +
-        '<div class="thumbs"></div></div>' +
-        '<div class="field" data-lnoteswrap="' + c.key + '" style="display:none;margin-top:10px"><label>What\u2019s wrong? *</label>' +
-        '<textarea data-lnotes="' + c.key + '" placeholder="Quick note"></textarea></div></div>';
-    });
+    LOC_CHECKS.forEach(function (c) { shop += locCheckItemHtml(c); });
+    shop += "</div>";
+    // Tuesday Deep Clean — its own section (Nicole, Dec 1, 2026). Built once;
+    // shown only for Edgewater + Pinecrest (toggled in showLoc).
+    shop += '<div class="group" id="locDeepCleanGroup" style="margin-top:18px"><h3>Tuesday Deep Clean</h3>' +
+      '<p class="group-note">Every Tuesday, with the steamer. Tap <b>Pass</b> or <b>Issue</b> for each.</p>';
+    LOC_DEEP_CLEAN.forEach(function (c) { shop += locCheckItemHtml(c); });
     shop += "</div>";
     // Manager Notes (optional) — folded in from the old 8-step report.
     // Attendance, incidents, team meeting notes, barber feedback.
@@ -1805,6 +1825,18 @@
         notes: notesEl ? notesEl.value.trim() : ""
       });
     });
+    // Tuesday Deep Clean — collected only where the section applies.
+    d.deepClean = [];
+    if (locDeepCleanApplies()) {
+      LOC_DEEP_CLEAN.forEach(function (c) {
+        var notesEl = shop.querySelector('[data-lnotes="' + c.key + '"]');
+        d.deepClean.push({
+          key: c.key, label: c.label,
+          status: segValue(shop, "lchk_" + c.key),
+          notes: notesEl ? notesEl.value.trim() : ""
+        });
+      });
+    }
     // Manager notes (optional) — folded in from the old 8-step report.
     d.managerNotes = {};
     ["attendance", "incidents", "meeting", "barbers"].forEach(function (k) {
@@ -1827,6 +1859,10 @@
       });
     }
     d.checks.forEach(function (c) {
+      if (!c.status) p.push(c.label + ": tap Pass or Issue.");
+      else if (c.status === "Issue" && !c.notes) p.push(c.label + ": add a quick note about the issue.");
+    });
+    (d.deepClean || []).forEach(function (c) {
       if (!c.status) p.push(c.label + ": tap Pass or Issue.");
       else if (c.status === "Issue" && !c.notes) p.push(c.label + ": add a quick note about the issue.");
     });
@@ -1862,7 +1898,12 @@
       submissionId: uuid(),
       location: locLocation,
       inventory: invPayload,
-      checks: d.checks,
+      // Deep-clean results ride along in checks (labeled) so they appear in
+      // the emailed check-in, and separately as deepClean.
+      checks: d.checks.concat((d.deepClean || []).map(function (c) {
+        return { key: c.key, label: "Tuesday Deep Clean — " + c.label, status: c.status, notes: c.notes };
+      })),
+      deepClean: d.deepClean || [],
       uploads: locUploads,
       shopCheckOnly: locShopOnly,
       managerNotes: d.managerNotes
