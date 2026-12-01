@@ -2353,6 +2353,39 @@
     4: [{ key: "expense_report", label: "Expense budget report (per location)" },
         { key: "pick_trainees", label: "Pick Dario's next 2 trainees" }]
   };
+  // Standing duties (added Dec 1, 2026 — Nicole): checkable items on Dario's
+  // and Juan's pages, shown in the Week tab where each belongs. dueOff is the
+  // weekday offset from Monday (Tue=1, Wed=2, Sun=6); all due end of day.
+  var TT_DUTIES_DARIO = [
+    { key: "shopcheck", label: "Wednesday Pinecrest shop check", dueOff: 2, dueText: "Due Wednesday", weeks: [1, 2, 3, 4] },
+    { key: "training", label: "Weekly training session with your 2 trainees — the recap below is the proof", dueOff: 6, dueText: "Due Sunday", weeks: [1, 2, 3, 4] },
+    { key: "teachback", label: "Teach-back session — a trainee teaches the skill back (twice a month)", dueOff: 6, dueText: "Due Sunday", weeks: [2, 4] },
+    { key: "inventory", label: "Monthly inventory — products + shop supplies (block 1 hour in Squire)", dueOff: 6, dueText: "Due Sunday", weeks: [2] },
+    { key: "supplyorder", label: "Shop supply order from the Week 2 inventory count", dueOff: 6, dueText: "Due Sunday", weeks: [3] }
+  ];
+  var TT_DUTIES_JUAN = [
+    { key: "tuesdaylist", label: "Tuesday Miami check-in", dueOff: 1, dueText: "Due Tuesday", weeks: [1, 2, 3, 4] },
+    { key: "shopstandard", label: "Keep the shop to standard when no hostess is on shift — bathroom, hand-wash bowl, shampoo bowl, whatever you see", dueOff: 6, dueText: "Due Sunday", weeks: [1, 2, 3, 4] },
+    { key: "growthplan", label: "Weekly Growth Plan 1-on-1s with 2–3 barbers — the form below is the proof", dueOff: 6, dueText: "Due Sunday", weeks: [1, 2, 3, 4] },
+    { key: "inventory", label: "Inventory count", dueOff: 6, dueText: "Due Sunday", weeks: [2] },
+    { key: "supplyorder", label: "Supply order from the Week 2 count", dueOff: 6, dueText: "Due Sunday", weeks: [3] }
+  ];
+  function ttDutyRows(person, duties, tab) {
+    var wk = ttWeekKey(tab), h = "";
+    duties.forEach(function (d) {
+      if (d.weeks.indexOf(tab) < 0) return;
+      var done = ttCheckDone(person, wk, "duty_" + d.key);
+      var cls = ttClassify(done, tab, ttDue(tab, d.dueOff, 23, 59));
+      h += '<label class="tt-check"><input type="checkbox" data-ttcheck="duty_' + d.key + '" data-ttperson="' + person + '" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
+        '<span class="tt-check-label">' + escapeHtml(d.label) + ttStatusTag(cls, d.dueText) + "</span></label>";
+    });
+    return h;
+  }
+  function ttDutyGroup(person, duties, tab) {
+    var rows = ttDutyRows(person, duties, tab);
+    if (!rows) return "";
+    return '<div class="group"><h3>📋 Your duties — Week ' + tab + "</h3>" + rows + "</div>";
+  }
 
   var ttView = null;        // nicole | dario | juan | krystal | barbers | none
   var ttWeek = 1;           // selected Week 1–4 tab
@@ -2703,7 +2736,7 @@
       h += '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b>' + p[1] + "</b>" +
         '<div style="color:var(--muted);font-size:12.5px">✅ Done ' + s.done + " · ⏰ Late " + s.late + " · ❌ Missing " + s.missing + (s.pending ? " · 🕐 Coming up " + s.pending : "") + "</div></div></div>";
     });
-    h += '<p class="hint" style="margin-top:8px">Counts Team Tasks items only (checklists, recaps, growth plans, reading, assigned tasks) — shop check-ins live on the Admin Dashboard.</p></div>';
+    h += '<p class="hint" style="margin-top:8px">Counts Team Tasks items only (checklists, duties, recaps, growth plans, reading, assigned tasks) — shop check-ins live on the Admin Dashboard.</p></div>';
 
     // Training flags
     var flags = ttFlags();
@@ -2733,9 +2766,15 @@
     } else if (person === "dario") {
       var n = ttAll("recaps").filter(function (e) { return e.weekKey === wk; }).length;
       for (var i = 0; i < 2; i++) bump(ttClassify(i < n, tab, ttDue(tab, 5, 19, 0)));
+      TT_DUTIES_DARIO.forEach(function (d) {
+        if (d.weeks.indexOf(tab) >= 0) bump(ttClassify(ttCheckDone("dario", wk, "duty_" + d.key), tab, ttDue(tab, d.dueOff, 23, 59)));
+      });
     } else if (person === "juan") {
       var g = ttAll("growth").filter(function (e) { return e.weekKey === wk; }).length;
       for (var j = 0; j < 2; j++) bump(ttClassify(j < g, tab, ttDue(tab, 6, 23, 59)));
+      TT_DUTIES_JUAN.forEach(function (d) {
+        if (d.weeks.indexOf(tab) >= 0) bump(ttClassify(ttCheckDone("juan", wk, "duty_" + d.key), tab, ttDue(tab, d.dueOff, 23, 59)));
+      });
     } else if (person === "krystal") {
       var r = ttAll("reading").filter(function (e) { return e.weekKey === wk; }).length;
       bump(ttClassify(r > 0, tab, ttDue(tab, 6, 23, 59)));
@@ -2786,6 +2825,8 @@
       '<p class="hint">Your regular Pinecrest shop check — same as always, nothing changed.</p>' +
       '<button type="button" class="submit" id="ttGoPinecrest" style="width:100%">Open Pinecrest Check-in</button>' +
       '<p class="hint" style="margin-top:8px">Due Wednesday.</p></div>';
+
+    h += ttDutyGroup("dario", TT_DUTIES_DARIO, tab);
 
     var entries = ttAll("recaps").filter(function (e) { return e.weekKey === wk; });
     var cls = ttClassify(entries.length >= 2, tab, ttDue(tab, 5, 19, 0));
@@ -2865,6 +2906,8 @@
       '<p class="hint">Your regular Miami / Edgewater check-in — same as always, nothing changed.</p>' +
       '<button type="button" class="submit" id="ttGoEdgewater" style="width:100%">Open Edgewater Check-in</button>' +
       '<p class="hint" style="margin-top:8px">Due Tuesday.</p></div>';
+
+    h += ttDutyGroup("juan", TT_DUTIES_JUAN, tab);
 
     var entries = ttAll("growth").filter(function (e) { return e.weekKey === wk; });
     var cls = ttClassify(entries.length >= 2, tab, ttDue(tab, 6, 23, 59));
