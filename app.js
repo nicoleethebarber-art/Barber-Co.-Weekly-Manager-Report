@@ -998,6 +998,7 @@
   // ACCESS GATE — verify the 6-digit code before revealing the form
   // =========================================================================
   function showGate() {
+    $("#teamCard").style.display = "none";
     $("#gateCard").style.display = "";
     form.style.display = "none";
     var btn = $("#gateBtn"), input = $("#accessCode"), err = $("#gateError");
@@ -1098,6 +1099,7 @@
     $("#areaCard").style.display = "none";
     $("#dashCard").style.display = "none";
     $("#kCard").style.display = "none";
+    $("#teamCard").style.display = "none";
     $("#locCard").style.display = "none";
     $("#chooserCard").style.display = "";
     var nm = String((session && session.name) || "").trim();
@@ -1109,6 +1111,7 @@
     $("#chooseStudio").style.display = vis.indexOf("Studio") > -1 ? "" : "none";
     $("#chooseSpark").style.display = (admin || isNicole) ? "" : "none";
     $("#chooseDash").style.display = isNicole ? "" : "none";
+    $("#chooseTeam").style.display = "";
     if (!showChooser.__init) {
       showChooser.__init = true;
       // chooseReport removed — 8-step report retired Oct 7, 2026.
@@ -1118,6 +1121,7 @@
       $("#chooseStudio").addEventListener("click", function () { showLoc("Studio"); });
       $("#chooseSpark").addEventListener("click", sparkAuto);
       $("#chooseDash").addEventListener("click", showDash);
+      $("#chooseTeam").addEventListener("click", showTeam);
     }
   }
 
@@ -1153,6 +1157,7 @@
     $("#areaCard").style.display = "none";
     $("#dashCard").style.display = "none";
     $("#kCard").style.display = "none";
+    $("#teamCard").style.display = "none";
     $("#locCard").style.display = "none";
     form.style.display = "";
     if (!formStarted) { formStarted = true; startForm(); }
@@ -1179,6 +1184,7 @@
     $("#officeCard").style.display = "none";
     $("#dashCard").style.display = "none";
     $("#kCard").style.display = "none";
+    $("#teamCard").style.display = "none";
     $("#locCard").style.display = "none";
     $("#areaCard").style.display = "";
     initArea();
@@ -1659,7 +1665,8 @@
           ok.innerHTML = "✅ <strong>Check-in submitted!</strong> Nicole has been emailed.<br>Reference: " + escapeHtml(res.ref || "");
           ok.style.display = ""; ok.scrollIntoView({ behavior: "smooth", block: "center" });
         } else if (res && /access code|session has expired/i.test(res.message || "")) {
-          clearSession(); session = null; $("#kCard").style.display = "none"; showGate();
+          clearSession(); session = null; $("#kCard").style.display = "none";
+    $("#teamCard").style.display = "none"; showGate();
         } else {
           kFail((res && res.message) || "The server could not save the check-in. Please try again.");
         }
@@ -1722,6 +1729,7 @@
     $("#areaCard").style.display = "none";
     $("#dashCard").style.display = "none";
     $("#kCard").style.display = "none";
+    $("#teamCard").style.display = "none";
     // Location is prominent and not editable — it comes from the button tapped.
     $("#locTitle").textContent = "\uD83D\uDCE6 " + location + " Check-in";
     $("#locBrand").textContent = location;
@@ -1971,6 +1979,7 @@
     $("#officeCard").style.display = "none";
     $("#areaCard").style.display = "none";
     $("#kCard").style.display = "none";
+    $("#teamCard").style.display = "none";
     $("#locCard").style.display = "none";
     $("#dashCard").style.display = "";
     if (!showDash.__init) {
@@ -2100,6 +2109,7 @@
     $("#areaCard").style.display = "none";
     $("#dashCard").style.display = "none";
     $("#kCard").style.display = "none";
+    $("#teamCard").style.display = "none";
     $("#locCard").style.display = "none";
     $("#officeCard").style.display = "";
     initOffice();
@@ -2298,6 +2308,678 @@
     // restore step position
     currentStep = (draft && draft.step) ? Math.min(draft.step, totalSteps) : 1;
     showStep(currentStep);
+  }
+
+
+  // =========================================================================
+  // TEAM TASKS (added Dec 1, 2026 — Nicole's approved plan)
+  // -------------------------------------------------------------------------
+  // Per-person pages behind the existing access-code gate. The verified
+  // session (name / isAdmin) decides whose page you get: Nicole = admin
+  // (sees everything), Dario, Juan, Krystal see only their own page.
+  // Pages are organized in Week 1–4 tabs for the current month.
+  //
+  // New submissions POST to the same endpoint with new action values
+  // (trainingrecap / growthplan / readingcheckin / taskassign / taskcheck)
+  // and are mirrored to localStorage, so every page works — with a clear
+  // saved state — even before the TeamTasks.gs handlers are pasted into
+  // the Apps Script editor. Reads use action "teamtasks" and merge with
+  // the local mirror (deduped by entry id).
+  // =========================================================================
+  var TT_BARBERS = ["Agustin Sosa", "Javier Cambero", "Lester Rivera", "Manuel Vargas", "Manny Prieto", "William Trochez", "Mike Finol", "Cristian Flores", "LaDon Quivette"];
+  var TT_CATEGORIES = ["Handling a barber's error with the client", "Handling unhappy clients", "Speed & time management", "Building your book", "Raising the ticket", "Consultation & client communication", "Fade quality & consistency", "Beard & razor work", "Asking for reviews & rebooking", "Retail selling & product information", "Cleaning & sanitation", "Opening & closing readiness"];
+  var TT_NUMBERS = ["Rebook rate", "Client retention", "Average ticket", "Retail sales", "Chair fill"];
+  var TT_NUMBER_CATEGORY = {
+    "Rebook rate": "Asking for reviews & rebooking",
+    "Client retention": "Building your book",
+    "Average ticket": "Raising the ticket",
+    "Retail sales": "Retail selling & product information",
+    "Chair fill": "Building your book"
+  };
+  var TT_BOOK = "The Power of Your Subconscious Mind";
+  var TT_STORE_KEY = "barberco_teamtasks_v1";
+  var TT_WEEKLY_ADMIN = [
+    { key: "payroll", label: "Payroll" },
+    { key: "reviews", label: "Google reviews" },
+    { key: "receipts", label: "Receipt submission through Muse" },
+    { key: "inventory", label: "Inventory — both locations (managers send lists → order on Instacart OR assign Krystal a pickup)" },
+    { key: "review_recaps", label: "Review Dario's Saturday training recaps" },
+    { key: "review_growth", label: "Review Juan's growth plans" }
+  ];
+  var TT_MONTHLY_ADMIN = {
+    1: [{ key: "assign_tasks", label: "Assign monthly tasks to each person" }],
+    2: [{ key: "inventory_count", label: "Inventory count week — managers send lists, note what's low" }],
+    3: [{ key: "supply_order", label: "Shop supply order from the Week 2 count" }],
+    4: [{ key: "expense_report", label: "Expense budget report (per location)" },
+        { key: "pick_trainees", label: "Pick Dario's next 2 trainees" }]
+  };
+
+  var ttView = null;        // nicole | dario | juan | krystal | barbers | none
+  var ttWeek = 1;           // selected Week 1–4 tab
+  var ttFlash = "";         // one-time confirmation line shown after a save
+  var ttServer = null;      // backend data (null until a successful read)
+  var ttServerOk = false;
+  var ttFormDirty = false;
+  var ttLocal = ttLoadLocal();
+
+  function ttLoadLocal() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(TT_STORE_KEY) || "null"); } catch (e) {}
+    if (!s || typeof s !== "object") s = {};
+    s.checks = s.checks || {};       // "person|weekKey|itemKey" -> {done, at}
+    s.taskDone = s.taskDone || {};   // taskId -> bool
+    s.recaps = s.recaps || [];
+    s.growth = s.growth || [];
+    s.reading = s.reading || [];
+    s.tasks = s.tasks || [];
+    return s;
+  }
+  function ttSaveLocal() { try { localStorage.setItem(TT_STORE_KEY, JSON.stringify(ttLocal)); } catch (e) {} }
+
+  function ttMyRole() {
+    var nm = String((session && session.name) || "").trim();
+    if ((session && session.isAdmin) || /^nicole\b/i.test(nm)) return "admin";
+    if (/^dario\b/i.test(nm)) return "dario";
+    if (/^juan\b/i.test(nm)) return "juan";
+    if (/^krystal\b/i.test(nm)) return "krystal";
+    return "other";
+  }
+
+  // ---- Week math: weeks run Mon–Sun; Week 1 is the week containing the 1st.
+  function ttFirstMonday(d) {
+    var f = new Date(d.getFullYear(), d.getMonth(), 1);
+    var off = (f.getDay() + 6) % 7; // days since Monday
+    return new Date(f.getFullYear(), f.getMonth(), 1 - off);
+  }
+  function ttWeekMonday(tab, base) {
+    var m = ttFirstMonday(base || new Date());
+    return new Date(m.getFullYear(), m.getMonth(), m.getDate() + (tab - 1) * 7);
+  }
+  function ttCurrentTab() {
+    var now = new Date();
+    var idx = Math.floor(Math.round((now - ttFirstMonday(now)) / 86400000) / 7) + 1;
+    return Math.max(1, Math.min(4, idx));
+  }
+  function ttTabForDate(d) {
+    var idx = Math.floor(Math.round((d - ttFirstMonday(d)) / 86400000) / 7) + 1;
+    return Math.max(1, Math.min(4, idx));
+  }
+  function ttMonthKey(base) {
+    var d = base || new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2);
+  }
+  function ttWeekKey(tab) { return ttMonthKey() + "-W" + tab; }
+  // Due instant for a tab: weekdayOffset from Monday (Tue=1, Wed=2, Sat=5, Sun=6).
+  function ttDue(tab, weekdayOffset, hour, min) {
+    var mon = ttWeekMonday(tab);
+    return new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + weekdayOffset, hour, min || 0, 0);
+  }
+  var TT_DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function ttFmtDate(d) { return TT_DAY_NAMES[d.getDay()] + " " + (d.getMonth() + 1) + "/" + d.getDate(); }
+
+  // Classify one expected item: done | late | missing | pending
+  function ttClassify(done, tab, due) {
+    var cur = ttCurrentTab();
+    if (done) return "done";
+    if (tab < cur) return "missing";
+    if (tab > cur) return "pending";
+    if (due && new Date() > due) return "late";
+    return "pending";
+  }
+  function ttStatusTag(cls, dueText) {
+    if (cls === "done") return '<span class="tt-done-tag">✅ Done</span>';
+    if (cls === "late") return '<span class="tt-late">⏰ OVERDUE</span>';
+    if (cls === "missing") return '<span class="tt-late">❌ Missing</span>';
+    return '<span class="tt-due-tag">' + escapeHtml(dueText || "This week") + "</span>";
+  }
+
+  // ---- Data access (local mirror + server merge) ---------------------------
+  function ttAll(kind) {
+    var seen = {}, out = [];
+    var loc = ttLocal[kind] || [];
+    var srv = (ttServer && ttServer[kind]) || [];
+    loc.concat(srv).forEach(function (e) {
+      if (e && e.id && !seen[e.id]) { seen[e.id] = 1; out.push(e); }
+    });
+    out.sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+    return out;
+  }
+  function ttCheckDone(person, weekKey, itemKey) {
+    var k = person + "|" + weekKey + "|" + itemKey;
+    if (ttLocal.checks[k]) return !!ttLocal.checks[k].done;
+    if (ttServer && ttServer.checks) {
+      for (var i = 0; i < ttServer.checks.length; i++) {
+        var c = ttServer.checks[i];
+        if (c.person === person && c.weekKey === weekKey && c.itemKey === itemKey) return !!c.done;
+      }
+    }
+    return false;
+  }
+  function ttTaskDone(task) {
+    if (Object.prototype.hasOwnProperty.call(ttLocal.taskDone, task.id)) return !!ttLocal.taskDone[task.id];
+    return !!task.done;
+  }
+  function ttTasksFor(person, tab) {
+    return ttAll("tasks").filter(function (t) {
+      return t.person === person && ttTabForDate(new Date(t.dueDate + "T12:00:00")) === tab;
+    });
+  }
+
+  function ttPost(payload) {
+    payload.token = session && session.token;
+    payload.submissionId = payload.submissionId || uuid();
+    fetch(ENDPOINT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (res && /access code|session has expired/i.test(res.message || "")) {
+        clearSession(); session = null; $("#teamCard").style.display = "none"; showGate();
+      }
+    }).catch(function () { /* local mirror already saved — nothing else to do */ });
+  }
+  function ttFetch() {
+    fetch(ENDPOINT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "teamtasks", type: "teamtasks", token: session && session.token, submissionId: uuid() })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (res && res.status === "success" && res.teamtasks) {
+        ttServer = res.teamtasks; ttServerOk = true;
+        if (!ttFormDirty) ttRender();
+      }
+    }).catch(function () { /* stay on the local mirror */ });
+  }
+
+  function ttSaveEntry(kind, entry) {
+    ttLocal[kind].push(entry);
+    if (ttLocal[kind].length > 300) ttLocal[kind] = ttLocal[kind].slice(-300);
+    ttSaveLocal();
+    var action = kind === "recaps" ? "trainingrecap" : kind === "growth" ? "growthplan" : "readingcheckin";
+    ttPost({ action: action, type: action, entry: entry });
+  }
+  function ttSetCheck(person, weekKey, itemKey, done) {
+    ttLocal.checks[person + "|" + weekKey + "|" + itemKey] = { done: !!done, at: Date.now() };
+    ttSaveLocal();
+    ttPost({ action: "taskcheck", type: "taskcheck", check: { person: person, weekKey: weekKey, itemKey: itemKey, done: !!done } });
+  }
+
+  // ---- Page shell -----------------------------------------------------------
+  function showTeam() {
+    $("#gateCard").style.display = "none";
+    $("#chooserCard").style.display = "none";
+    form.style.display = "none";
+    $("#officeCard").style.display = "none";
+    $("#areaCard").style.display = "none";
+    $("#dashCard").style.display = "none";
+    $("#kCard").style.display = "none";
+    $("#locCard").style.display = "none";
+    $("#teamCard").style.display = "";
+    if (!showTeam.__init) {
+      showTeam.__init = true;
+      $("#ttBack").addEventListener("click", showChooser);
+      $("#ttBody").addEventListener("input", function () { ttFormDirty = true; });
+    }
+    var role = ttMyRole();
+    if (!ttView) {
+      ttView = role === "admin" ? "nicole" : role === "other" ? "none" : role;
+      ttWeek = ttCurrentTab();
+    }
+    ttFormDirty = false;
+    ttRender();
+    ttFetch();
+    $("#teamCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function ttRender() {
+    var body = $("#ttBody");
+    var role = ttMyRole();
+    var h = "";
+    if (ttFlash) { h += '<div class="tt-flash">' + escapeHtml(ttFlash) + "</div>"; ttFlash = ""; }
+
+    // Person switcher: admin sees everyone; Dario/Juan also get the Barbers view.
+    var views = null;
+    if (role === "admin") views = [["nicole", "Nicole"], ["dario", "Dario"], ["juan", "Juan"], ["krystal", "Krystal"], ["barbers", "Barbers"]];
+    else if (role === "dario" || role === "juan") views = [[role, "My Page"], ["barbers", "Barbers"]];
+    if (views) {
+      h += '<div class="tt-tabs ' + (views.length > 4 ? "c5" : "c4") + '" style="grid-template-columns:repeat(' + views.length + ',1fr)">';
+      views.forEach(function (v) {
+        h += '<button type="button" class="tt-tab' + (ttView === v[0] ? " on" : "") + '" data-ttview="' + v[0] + '">' + v[1] + "</button>";
+      });
+      h += "</div>";
+    }
+
+    if (ttView !== "barbers" && ttView !== "none") {
+      h += '<div class="tt-tabs c4">';
+      for (var w = 1; w <= 4; w++) {
+        h += '<button type="button" class="tt-tab' + (ttWeek === w ? " on" : "") + '" data-ttweek="' + w + '">Week ' + w + "</button>";
+      }
+      h += "</div>";
+    }
+
+    if (ttView === "nicole") h += ttRenderAdmin(ttWeek);
+    else if (ttView === "dario") h += ttRenderDario(ttWeek);
+    else if (ttView === "juan") h += ttRenderJuan(ttWeek);
+    else if (ttView === "krystal") h += ttRenderKrystal(ttWeek);
+    else if (ttView === "barbers") h += ttRenderBarbers();
+    else h += '<div class="group"><h3>Team Tasks</h3><p class="hint">No team tasks on your page yet — use the shop check-ins as usual. If that looks wrong, let Nicole know.</p></div>';
+
+    body.innerHTML = h;
+    ttBind(body);
+  }
+
+  function ttBind(body) {
+    $$("[data-ttview]", body).forEach(function (b) {
+      b.addEventListener("click", function () { ttView = b.getAttribute("data-ttview"); ttFormDirty = false; ttRender(); });
+    });
+    $$("[data-ttweek]", body).forEach(function (b) {
+      b.addEventListener("click", function () { ttWeek = parseInt(b.getAttribute("data-ttweek"), 10); ttFormDirty = false; ttRender(); });
+    });
+    $$("[data-ttcheck]", body).forEach(function (box) {
+      box.addEventListener("change", function () {
+        var p = box.getAttribute("data-ttperson"), wk = box.getAttribute("data-ttweekkey"), k = box.getAttribute("data-ttcheck");
+        if (k.indexOf("task:") === 0) {
+          var id = k.slice(5);
+          ttLocal.taskDone[id] = box.checked; ttSaveLocal();
+          ttPost({ action: "taskcheck", type: "taskcheck", check: { person: p, weekKey: wk, itemKey: k, done: box.checked } });
+        } else {
+          ttSetCheck(p, wk, k, box.checked);
+        }
+        ttRender();
+      });
+    });
+    var link;
+    link = $("#ttGoPinecrest", body); if (link) link.addEventListener("click", function () { showLoc("Pinecrest"); });
+    link = $("#ttGoEdgewater", body); if (link) link.addEventListener("click", function () { showLoc("Miami / Edgewater"); });
+    link = $("#ttGoBarbers", body); if (link) link.addEventListener("click", function () { ttView = "barbers"; ttRender(); });
+    var rb = $("#ttRecapSubmit", body); if (rb) rb.addEventListener("click", ttSubmitRecap);
+    var gb = $("#ttGrowthSubmit", body); if (gb) gb.addEventListener("click", ttSubmitGrowth);
+    var kb = $("#ttReadSubmit", body); if (kb) kb.addEventListener("click", ttSubmitReading);
+    var ab = $("#ttAssignSubmit", body); if (ab) ab.addEventListener("click", ttSubmitAssign);
+    // Recap conditional fields
+    var sd = $$("input[name='ttR_done']", body);
+    sd.forEach(function (r) { r.addEventListener("change", function () { ttPaintYesNo(body, "ttR_done"); ttToggleRecapExtras(body); }); });
+    var wkSel = $("#ttR_week", body);
+    if (wkSel) wkSel.addEventListener("change", function () { ttToggleRecapExtras(body); });
+    ttPaintYesNo(body, "ttR_done");
+    ttPaintYesNo(body, "ttG_hit");
+    $$("input[name='ttG_hit']", body).forEach(function (r) { r.addEventListener("change", function () { ttPaintYesNo(body, "ttG_hit"); }); });
+    $$("input[name='ttR_skill']", body).forEach(function (r) {
+      r.addEventListener("change", function () {
+        $$("input[name='ttR_skill']", body).forEach(function (x) {
+          x.closest("label").classList.toggle("on", x.checked);
+        });
+      });
+    });
+    ttToggleRecapExtras(body);
+  }
+
+  function ttPaintYesNo(root, name) {
+    $$("input[name='" + name + "']", root).forEach(function (r) {
+      var lbl = r.closest("label");
+      lbl.classList.toggle("on-yes", r.checked && r.value === "Yes");
+      lbl.classList.toggle("on-no", r.checked && r.value === "No");
+    });
+  }
+  function ttToggleRecapExtras(root) {
+    var noWrap = $("#ttR_noWrap", root), mvWrap = $("#ttR_moveWrap", root);
+    if (noWrap) {
+      var no = $("input[name='ttR_done']:checked", root);
+      noWrap.style.display = (no && no.value === "No") ? "" : "none";
+    }
+    if (mvWrap) {
+      var wk = $("#ttR_week", root);
+      mvWrap.style.display = (wk && wk.value === "4") ? "" : "none";
+    }
+  }
+  function ttRadioVal(root, name) {
+    var r = $("input[name='" + name + "']:checked", root);
+    return r ? r.value : "";
+  }
+  function ttErr(id, msg) {
+    var e = $("#" + id);
+    if (e) { e.innerHTML = escapeHtml(msg); e.style.display = "block"; e.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+
+  // ---- Shared bits ----------------------------------------------------------
+  function ttAssignedRows(person, tab) {
+    var tasks = ttTasksFor(person, tab);
+    if (!tasks.length) return "";
+    var wk = ttWeekKey(tab), h = "";
+    tasks.forEach(function (t) {
+      var done = ttTaskDone(t);
+      var due = new Date(t.dueDate + "T" + (t.dueTime || "23:59") + ":00");
+      var cls = ttClassify(done, tab, due);
+      h += '<label class="tt-check"><input type="checkbox" data-ttcheck="task:' + escapeHtml(t.id) + '" data-ttperson="' + person + '" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
+        '<span class="tt-check-label">' + escapeHtml(t.text) +
+        ttStatusTag(cls, "Due " + ttFmtDate(due)) +
+        '<div class="hint">Assigned by Nicole · due ' + escapeHtml(t.dueDate) + (t.dueTime ? " at " + escapeHtml(t.dueTime) : "") + "</div></span></label>";
+    });
+    return h;
+  }
+  function ttOptions(list, selected) {
+    return list.map(function (o) {
+      return '<option' + (o === selected ? " selected" : "") + ">" + escapeHtml(o) + "</option>";
+    }).join("");
+  }
+
+  // ---- Nicole (Admin) ---------------------------------------------------------
+  function ttRenderAdmin(tab) {
+    var wk = ttWeekKey(tab), h = "";
+    h += '<div class="group"><h3>🗂️ Your checklist — Week ' + tab + "</h3>";
+    TT_WEEKLY_ADMIN.forEach(function (it) {
+      var done = ttCheckDone("nicole", wk, it.key);
+      var cls = ttClassify(done, tab, ttDue(tab, 6, 23, 59));
+      h += '<label class="tt-check"><input type="checkbox" data-ttcheck="' + it.key + '" data-ttperson="nicole" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
+        '<span class="tt-check-label">' + escapeHtml(it.label) + '<span class="tt-due-tag">Weekly</span>' + ttStatusTag(cls, "Due Sunday") + "</span></label>";
+    });
+    (TT_MONTHLY_ADMIN[tab] || []).forEach(function (it) {
+      var done = ttCheckDone("nicole", wk, it.key);
+      var cls = ttClassify(done, tab, ttDue(tab, 6, 23, 59));
+      h += '<label class="tt-check"><input type="checkbox" data-ttcheck="' + it.key + '" data-ttperson="nicole" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
+        '<span class="tt-check-label">' + escapeHtml(it.label) + '<span class="tt-due-tag">Monthly</span>' + ttStatusTag(cls, "Due Sunday") + "</span></label>";
+    });
+    h += "</div>";
+
+    // Assign a task
+    h += '<div class="group"><h3>➕ Assign a task</h3>' +
+      '<div class="field"><label for="ttA_person">Person</label><select id="ttA_person">' +
+      '<option value="dario">Dario</option><option value="juan">Juan</option><option value="nicole">Nicole (me)</option></select></div>' +
+      '<div class="field"><label for="ttA_text">Task</label><input type="text" id="ttA_text" maxlength="300" placeholder="What needs doing?"></div>' +
+      '<div class="two-col"><div class="field"><label for="ttA_date">Due date</label><input type="date" id="ttA_date"></div>' +
+      '<div class="field"><label for="ttA_time">Due time</label><input type="time" id="ttA_time" value="17:00"></div></div>' +
+      '<div class="error-note" id="ttA_error"></div>' +
+      '<button type="button" class="submit" id="ttAssignSubmit" style="width:100%">Assign Task</button></div>';
+
+    // Assigned tasks in this tab (everyone)
+    var anyTasks = "";
+    ["nicole", "dario", "juan", "krystal"].forEach(function (p) { anyTasks += ttAssignedRows(p, tab); });
+    if (anyTasks) h += '<div class="group"><h3>📌 Assigned tasks — Week ' + tab + "</h3>" + anyTasks + "</div>";
+
+    // Weekly summary per person
+    h += '<div class="group"><h3>📊 Team summary — Week ' + tab + "</h3>";
+    [["nicole", "Nicole"], ["dario", "Dario"], ["juan", "Juan"], ["krystal", "Krystal"]].forEach(function (p) {
+      var s = ttPersonSummary(p[0], tab);
+      h += '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b>' + p[1] + "</b>" +
+        '<div style="color:var(--muted);font-size:12.5px">✅ Done ' + s.done + " · ⏰ Late " + s.late + " · ❌ Missing " + s.missing + (s.pending ? " · 🕐 Coming up " + s.pending : "") + "</div></div></div>";
+    });
+    h += '<p class="hint" style="margin-top:8px">Counts Team Tasks items only (checklists, recaps, growth plans, reading, assigned tasks) — shop check-ins live on the Admin Dashboard.</p></div>';
+
+    // Training flags
+    var flags = ttFlags();
+    h += '<div class="group"><h3>🚩 Training flags for Dario</h3>';
+    if (!flags.length) h += '<p class="hint">No flags right now. When a barber misses a goal or a number drops, they get flagged here with the training category that matches.</p>';
+    flags.forEach(function (f) {
+      h += '<div class="tt-entry"><div class="tt-entry-head">⚑ ' + escapeHtml(f.barber) + "</div>" +
+        '<div class="tt-entry-sub">Low on ' + escapeHtml(f.number) + " → suggest Dario trains: <b>" + escapeHtml(f.category) + "</b></div></div>";
+    });
+    h += "</div>";
+
+    // Barbers quick view
+    h += '<div class="group"><h3>💈 Barbers</h3><p class="hint">Growth history for each barber, from Juan\'s weekly 1-on-1s.</p>' +
+      '<button type="button" class="submit" id="ttGoBarbers" style="width:100%;background:#2e2c28;color:var(--gold)">View Barber History</button></div>';
+
+    if (!ttServerOk) h += '<p class="hint" style="text-align:center">Entries are saved on this device. Live team data turns on when the TeamTasks backend file is added in Apps Script.</p>';
+    return h;
+  }
+
+  function ttPersonSummary(person, tab) {
+    var wk = ttWeekKey(tab), s = { done: 0, late: 0, missing: 0, pending: 0 };
+    function bump(cls) { s[cls]++; }
+    if (person === "nicole") {
+      TT_WEEKLY_ADMIN.concat(TT_MONTHLY_ADMIN[tab] || []).forEach(function (it) {
+        bump(ttClassify(ttCheckDone("nicole", wk, it.key), tab, ttDue(tab, 6, 23, 59)));
+      });
+    } else if (person === "dario") {
+      var n = ttAll("recaps").filter(function (e) { return e.weekKey === wk; }).length;
+      for (var i = 0; i < 2; i++) bump(ttClassify(i < n, tab, ttDue(tab, 5, 19, 0)));
+    } else if (person === "juan") {
+      var g = ttAll("growth").filter(function (e) { return e.weekKey === wk; }).length;
+      for (var j = 0; j < 2; j++) bump(ttClassify(j < g, tab, ttDue(tab, 6, 23, 59)));
+    } else if (person === "krystal") {
+      var r = ttAll("reading").filter(function (e) { return e.weekKey === wk; }).length;
+      bump(ttClassify(r > 0, tab, ttDue(tab, 6, 23, 59)));
+    }
+    ttTasksFor(person, tab).forEach(function (t) {
+      bump(ttClassify(ttTaskDone(t), tab, new Date(t.dueDate + "T" + (t.dueTime || "23:59") + ":00")));
+    });
+    return s;
+  }
+
+  function ttFlags() {
+    var latest = {};
+    ttAll("growth").forEach(function (e) {
+      var k = e.barber + "|" + e.number;
+      if (!latest[k] || (e.at || 0) >= (latest[k].at || 0)) latest[k] = e;
+    });
+    var out = [];
+    Object.keys(latest).forEach(function (k) {
+      var e = latest[k];
+      var dropped = e.lastWeek !== "" && e.thisWeek !== "" && parseNum(e.thisWeek) < parseNum(e.lastWeek);
+      if (e.hitGoal === "No" || dropped) {
+        out.push({ barber: e.barber, number: e.number, category: TT_NUMBER_CATEGORY[e.number] || "Building your book" });
+      }
+    });
+    out.sort(function (a, b) { return a.barber.localeCompare(b.barber); });
+    return out;
+  }
+
+  function ttSubmitAssign() {
+    var person = $("#ttA_person").value;
+    var text = String($("#ttA_text").value || "").trim();
+    var date = $("#ttA_date").value, time = $("#ttA_time").value || "17:00";
+    if (!text) { ttErr("ttA_error", "Write the task first."); return; }
+    if (!date) { ttErr("ttA_error", "Pick a due date."); return; }
+    var task = { id: uuid(), person: person, text: text, dueDate: date, dueTime: time, done: false, at: Date.now(), by: session ? session.name : "" };
+    ttLocal.tasks.push(task); ttSaveLocal();
+    ttPost({ action: "taskassign", type: "taskassign", entry: task });
+    ttFlash = "✅ Task assigned to " + person.charAt(0).toUpperCase() + person.slice(1) + " — due " + date + ".";
+    ttWeek = ttTabForDate(new Date(date + "T12:00:00"));
+    ttFormDirty = false;
+    ttRender();
+  }
+
+  // ---- Dario ------------------------------------------------------------------
+  function ttRenderDario(tab) {
+    var wk = ttWeekKey(tab), h = "";
+    h += '<div class="group"><h3>🧹 Wednesday Shop Check</h3>' +
+      '<p class="hint">Your regular Pinecrest shop check — same as always, nothing changed.</p>' +
+      '<button type="button" class="submit" id="ttGoPinecrest" style="width:100%">Open Pinecrest Check-in</button>' +
+      '<p class="hint" style="margin-top:8px">Due Wednesday.</p></div>';
+
+    var entries = ttAll("recaps").filter(function (e) { return e.weekKey === wk; });
+    var cls = ttClassify(entries.length >= 2, tab, ttDue(tab, 5, 19, 0));
+    h += '<div class="group"><h3>🎓 Saturday Training Recap — Week ' + tab + "</h3>" +
+      '<p class="hint">One entry per trainee (2 trainees). Due <b>Saturday 7:00 PM</b>. You pick this month\'s category from the menu.</p>' +
+      '<p style="margin:4px 0 12px"><b>' + entries.length + " of 2</b> submitted" +
+      (entries.length >= 2 ? ttStatusTag("done") : ttStatusTag(cls, "Due Sat 7:00 PM")) + "</p>";
+    entries.forEach(function (e) { h += ttRecapEntryHtml(e); });
+
+    h += '<div class="field"><label for="ttR_trainee">Trainee name <span class="req">*</span></label><select id="ttR_trainee">' + ttOptions(TT_BARBERS) + "</select></div>" +
+      '<div class="field"><label for="ttR_category">Category <span class="req">*</span></label><select id="ttR_category">' + ttOptions(TT_CATEGORIES) + "</select></div>" +
+      '<div class="field"><label for="ttR_week">Week #</label><select id="ttR_week">' +
+      [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (n === tab ? " selected" : "") + ">Week " + n + "</option>"; }).join("") + "</select></div>" +
+      '<div class="field"><label>Session done? <span class="req">*</span></label><div class="yesno">' +
+      '<label><input type="radio" name="ttR_done" value="Yes">Yes</label>' +
+      '<label><input type="radio" name="ttR_done" value="No">No</label></div></div>' +
+      '<div id="ttR_noWrap" style="display:none">' +
+      '<div class="field"><label for="ttR_reason">Why not? <span class="req">*</span></label><input type="text" id="ttR_reason" maxlength="300"></div>' +
+      '<div class="field"><label for="ttR_makeup">Makeup date <span class="req">*</span></label><input type="date" id="ttR_makeup"></div></div>' +
+      '<div class="field"><label for="ttR_covered">What was covered <span class="req">*</span></label><textarea id="ttR_covered" maxlength="1000"></textarea></div>' +
+      '<div class="field"><label>Skill level this week (1–5) <span class="req">*</span></label><div class="rate-scale">' +
+      [1, 2, 3, 4, 5].map(function (n) { return '<label><input type="radio" name="ttR_skill" value="' + n + '">' + n + "</label>"; }).join("") + "</div>" +
+      '<div class="rate-legend">1 = just starting · 5 = ready to teach it</div></div>' +
+      '<div class="field"><label for="ttR_practice">Practice for next week <span class="req">*</span></label><textarea id="ttR_practice" maxlength="1000"></textarea></div>' +
+      '<div id="ttR_moveWrap" style="display:none"><div class="field"><label>Week 4 — ready to move on?</label><div class="yesno">' +
+      '<label><input type="radio" name="ttR_move" value="moveon">Ready to move on</label>' +
+      '<label><input type="radio" name="ttR_move" value="repeat">Repeat category</label></div></div></div>' +
+      '<div class="error-note" id="ttR_error"></div>' +
+      '<button type="button" class="submit" id="ttRecapSubmit" style="width:100%">Submit Recap</button></div>';
+
+    var mine = ttAssignedRows("dario", tab);
+    if (mine) h += '<div class="group"><h3>📌 Assigned to you — Week ' + tab + "</h3>" + mine + "</div>";
+    return h;
+  }
+  function ttRecapEntryHtml(e) {
+    return '<div class="tt-entry"><div class="tt-entry-head">' + escapeHtml(e.trainee) + " — " + escapeHtml(e.category) + "</div>" +
+      '<div class="tt-entry-sub">Week ' + e.week + " · Session " + (e.done === "Yes" ? "done" : "NOT done") +
+      (e.done === "No" ? " · " + escapeHtml(e.reason || "") + " · makeup " + escapeHtml(e.makeup || "") : "") +
+      " · Skill " + escapeHtml(e.skill) + "/5" +
+      (e.moveOn ? " · " + (e.moveOn === "moveon" ? "Ready to move on" : "Repeat category") : "") + "</div>" +
+      '<div style="margin-top:4px">Covered: ' + escapeHtml(e.covered) + "</div>" +
+      '<div>Practice: ' + escapeHtml(e.practice) + "</div></div>";
+  }
+  function ttSubmitRecap() {
+    var body = $("#ttBody");
+    var trainee = $("#ttR_trainee").value, category = $("#ttR_category").value;
+    var week = parseInt($("#ttR_week").value, 10);
+    var done = ttRadioVal(body, "ttR_done");
+    var reason = String(($("#ttR_reason") || {}).value || "").trim();
+    var makeup = ($("#ttR_makeup") || {}).value || "";
+    var covered = String($("#ttR_covered").value || "").trim();
+    var skill = ttRadioVal(body, "ttR_skill");
+    var practice = String($("#ttR_practice").value || "").trim();
+    var moveOn = ttRadioVal(body, "ttR_move");
+    if (!done) { ttErr("ttR_error", "Was the session done? Pick Yes or No."); return; }
+    if (done === "No" && (!reason || !makeup)) { ttErr("ttR_error", "If the session didn't happen, add the reason and a makeup date."); return; }
+    if (!covered) { ttErr("ttR_error", "Add what was covered."); return; }
+    if (!skill) { ttErr("ttR_error", "Pick the skill level (1–5)."); return; }
+    if (!practice) { ttErr("ttR_error", "Add the practice for next week."); return; }
+    if (week === 4 && !moveOn) { ttErr("ttR_error", "Week 4: is the trainee ready to move on, or repeat the category?"); return; }
+    var entry = {
+      id: uuid(), person: "dario", by: session ? session.name : "", at: Date.now(),
+      weekKey: ttMonthKey() + "-W" + week, week: week,
+      trainee: trainee, category: category, done: done, reason: reason, makeup: makeup,
+      covered: covered, skill: skill, practice: practice, moveOn: moveOn || ""
+    };
+    ttSaveEntry("recaps", entry);
+    ttFlash = "✅ Recap saved for " + trainee + " — thank you!";
+    ttWeek = week; ttFormDirty = false;
+    ttRender();
+  }
+
+  // ---- Juan -------------------------------------------------------------------
+  function ttRenderJuan(tab) {
+    var wk = ttWeekKey(tab), h = "";
+    h += '<div class="group"><h3>📦 Tuesday List</h3>' +
+      '<p class="hint">Your regular Miami / Edgewater check-in — same as always, nothing changed.</p>' +
+      '<button type="button" class="submit" id="ttGoEdgewater" style="width:100%">Open Edgewater Check-in</button>' +
+      '<p class="hint" style="margin-top:8px">Due Tuesday.</p></div>';
+
+    var entries = ttAll("growth").filter(function (e) { return e.weekKey === wk; });
+    var cls = ttClassify(entries.length >= 2, tab, ttDue(tab, 6, 23, 59));
+    h += '<div class="group"><h3>📈 Barber Growth Plan — Week ' + tab + "</h3>" +
+      '<p class="hint">1-on-1 with 2–3 barbers each week, ONE number each. One entry per barber.</p>' +
+      '<p style="margin:4px 0 12px"><b>' + entries.length + "</b> entered this week" +
+      (entries.length >= 2 ? ttStatusTag("done") : ttStatusTag(cls, "Due Sunday")) + "</p>";
+    entries.forEach(function (e) { h += ttGrowthEntryHtml(e); });
+
+    h += '<div class="field"><label for="ttG_barber">Barber name <span class="req">*</span></label><select id="ttG_barber">' + ttOptions(TT_BARBERS) + "</select></div>" +
+      '<div class="field"><label for="ttG_number">Number we\'re working on <span class="req">*</span></label><select id="ttG_number">' + ttOptions(TT_NUMBERS) + "</select></div>" +
+      '<div class="two-col"><div class="field"><label for="ttG_last">Last week\'s number</label><input type="text" id="ttG_last" inputmode="decimal" maxlength="20" placeholder="e.g. 35% or 120"></div>' +
+      '<div class="field"><label for="ttG_this">This week\'s number <span class="req">*</span></label><input type="text" id="ttG_this" inputmode="decimal" maxlength="20" placeholder="e.g. 38% or 132"></div></div>' +
+      '<div class="field"><label>Hit last week\'s goal?</label><div class="yesno">' +
+      '<label><input type="radio" name="ttG_hit" value="Yes">Yes</label>' +
+      '<label><input type="radio" name="ttG_hit" value="No">No</label></div></div>' +
+      '<div class="field"><label for="ttG_action">One action this week <span class="req">*</span></label><textarea id="ttG_action" maxlength="1000"></textarea></div>' +
+      '<div class="field"><label for="ttG_goal">Goal for next week (number) <span class="req">*</span></label><input type="text" id="ttG_goal" inputmode="decimal" maxlength="20" placeholder="e.g. 40% or 140"></div>' +
+      '<div class="error-note" id="ttG_error"></div>' +
+      '<button type="button" class="submit" id="ttGrowthSubmit" style="width:100%">Save Growth Entry</button></div>';
+
+    var mine = ttAssignedRows("juan", tab);
+    if (mine) h += '<div class="group"><h3>📌 Assigned to you — Week ' + tab + "</h3>" + mine + "</div>";
+    return h;
+  }
+  function ttGrowthEntryHtml(e) {
+    return '<div class="tt-entry"><div class="tt-entry-head">' + escapeHtml(e.barber) + " — " + escapeHtml(e.number) + "</div>" +
+      '<div class="tt-entry-sub">Last week ' + escapeHtml(e.lastWeek || "—") + " → this week <b>" + escapeHtml(e.thisWeek) + "</b>" +
+      (e.hitGoal ? " · Goal hit: " + e.hitGoal : "") + " · Next goal: " + escapeHtml(e.goalNext) + "</div>" +
+      '<div style="margin-top:4px">Action: ' + escapeHtml(e.action) + "</div></div>";
+  }
+  function ttSubmitGrowth() {
+    var body = $("#ttBody");
+    var barber = $("#ttG_barber").value, number = $("#ttG_number").value;
+    var lastWeek = String($("#ttG_last").value || "").trim();
+    var thisWeek = String($("#ttG_this").value || "").trim();
+    var hit = ttRadioVal(body, "ttG_hit");
+    var action = String($("#ttG_action").value || "").trim();
+    var goal = String($("#ttG_goal").value || "").trim();
+    if (!thisWeek) { ttErr("ttG_error", "Add this week's number."); return; }
+    if (!action) { ttErr("ttG_error", "Add the one action for this week."); return; }
+    if (!goal) { ttErr("ttG_error", "Add the goal for next week."); return; }
+    var entry = {
+      id: uuid(), person: "juan", by: session ? session.name : "", at: Date.now(),
+      weekKey: ttWeekKey(ttWeek), week: ttWeek,
+      barber: barber, number: number, lastWeek: lastWeek, thisWeek: thisWeek,
+      hitGoal: hit, action: action, goalNext: goal
+    };
+    ttSaveEntry("growth", entry);
+    ttFlash = "✅ Growth entry saved for " + barber + " — thank you!";
+    ttFormDirty = false;
+    ttRender();
+  }
+
+  // ---- Krystal (reading check-in ONLY) -----------------------------------------
+  function ttRenderKrystal(tab) {
+    var wk = ttWeekKey(tab), h = "";
+    var mine = ttAll("reading").filter(function (e) { return e.weekKey === wk; });
+    var done = mine.length > 0;
+    var cls = ttClassify(done, tab, ttDue(tab, 6, 23, 59));
+    h += '<div class="group"><h3>📖 Weekly Reading Check-in — Week ' + tab + "</h3>" +
+      '<p style="margin:2px 0 4px"><b>' + escapeHtml(TT_BOOK) + "</b></p>" +
+      '<p class="hint">One chapter a week. Due <b>Sunday</b>.</p>' +
+      '<p style="margin:4px 0 12px">Status: ' + ttStatusTag(cls, "Due Sunday") + "</p>";
+    if (done) {
+      var e = mine[mine.length - 1];
+      h += '<div class="tt-entry"><div class="tt-entry-head">Chapter ' + escapeHtml(e.chapter) + " ✅</div>" +
+        '<div style="margin-top:4px">What I\'ll apply: ' + escapeHtml(e.apply) + "</div></div>" +
+        '<p class="hint">Done for this week — nice work. See you next week.</p>';
+    } else {
+      h += '<div class="field"><label for="ttK_chapter">Chapter # <span class="req">*</span></label><input type="number" id="ttK_chapter" inputmode="numeric" min="1" max="99"></div>' +
+        '<div class="field"><label for="ttK_apply">One sentence — what will you apply this week? <span class="req">*</span></label><textarea id="ttK_apply" maxlength="600"></textarea></div>' +
+        '<div class="error-note" id="ttK_error"></div>' +
+        '<button type="button" class="submit" id="ttReadSubmit" style="width:100%">Submit Check-in</button>';
+    }
+    h += "</div>";
+    return h;
+  }
+  function ttSubmitReading() {
+    var chapter = String($("#ttK_chapter").value || "").trim();
+    var apply = String($("#ttK_apply").value || "").trim();
+    if (!chapter) { ttErr("ttK_error", "Add the chapter number."); return; }
+    if (!apply) { ttErr("ttK_error", "Add one sentence on what you'll apply."); return; }
+    var entry = {
+      id: uuid(), person: "krystal", by: session ? session.name : "", at: Date.now(),
+      weekKey: ttWeekKey(ttWeek), week: ttWeek, book: TT_BOOK, chapter: chapter, apply: apply
+    };
+    ttSaveEntry("reading", entry);
+    ttFlash = "✅ Reading check-in saved — thank you!";
+    ttFormDirty = false;
+    ttRender();
+  }
+
+  // ---- Barbers view -------------------------------------------------------------
+  function ttRenderBarbers() {
+    var growth = ttAll("growth"), recaps = ttAll("recaps"), flags = ttFlags(), h = "";
+    h += '<div class="group"><h3>💈 Barbers</h3><p class="hint">Growth history from Juan\'s weekly 1-on-1s, and training sessions from Dario\'s recaps. Newest first.</p></div>';
+    TT_BARBERS.forEach(function (b) {
+      var ge = growth.filter(function (e) { return e.barber === b; }).slice().reverse();
+      var te = recaps.filter(function (e) { return e.trainee === b; }).slice().reverse();
+      var flagged = flags.some(function (f) { return f.barber === b; });
+      h += '<div class="group"><h3>' + escapeHtml(b) + (flagged ? '<span class="tt-late">⚑ Flagged for training</span>' : "") + "</h3>";
+      if (!ge.length && !te.length) h += '<p class="hint">No entries yet.</p>';
+      ge.forEach(function (e) {
+        h += '<div class="tt-entry"><div class="tt-entry-head">' + escapeHtml(e.number) + ": " + escapeHtml(e.lastWeek || "—") + " → " + escapeHtml(e.thisWeek) + "</div>" +
+          '<div class="tt-entry-sub">' + escapeHtml(e.weekKey) + (e.hitGoal ? " · Goal hit: " + e.hitGoal : "") + " · Next goal: " + escapeHtml(e.goalNext) + "</div>" +
+          '<div style="margin-top:4px">Action: ' + escapeHtml(e.action) + "</div></div>";
+      });
+      te.forEach(function (e) {
+        h += '<div class="tt-entry"><div class="tt-entry-head">🎓 ' + escapeHtml(e.category) + "</div>" +
+          '<div class="tt-entry-sub">' + escapeHtml(e.weekKey) + " · Week " + e.week + " · Session " + (e.done === "Yes" ? "done" : "NOT done") + " · Skill " + escapeHtml(e.skill) + "/5</div></div>";
+      });
+      h += "</div>";
+    });
+    return h;
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
