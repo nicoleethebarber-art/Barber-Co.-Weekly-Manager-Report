@@ -1109,7 +1109,6 @@
     $("#chooseEdgewater").style.display = vis.indexOf("Miami / Edgewater") > -1 ? "" : "none";
     $("#choosePinecrest").style.display = vis.indexOf("Pinecrest") > -1 ? "" : "none";
     $("#chooseStudio").style.display = vis.indexOf("Studio") > -1 ? "" : "none";
-    $("#chooseSpark").style.display = (admin || isNicole) ? "" : "none";
     $("#chooseDash").style.display = isNicole ? "" : "none";
     $("#chooseTeam").style.display = "";
     if (!showChooser.__init) {
@@ -1119,38 +1118,15 @@
       $("#chooseEdgewater").addEventListener("click", function () { showLoc("Miami / Edgewater"); });
       $("#choosePinecrest").addEventListener("click", function () { showLoc("Pinecrest"); });
       $("#chooseStudio").addEventListener("click", function () { showLoc("Studio"); });
-      $("#chooseSpark").addEventListener("click", sparkAuto);
       $("#chooseDash").addEventListener("click", showDash);
       $("#chooseTeam").addEventListener("click", showTeam);
     }
   }
 
-  /** Spark Auto — queue a server-side auto check-in run (Nicole/admin only).
-      Spark pulls the week's numbers and files the check-ins; this just queues it. */
-  function sparkAuto() {
-    if (!confirm("Run Spark Auto check now? Spark will pull the week's numbers and file the check-ins.")) return;
-    var btn = $("#chooseSpark");
-    btn.disabled = true;
-    fetch(ENDPOINT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "sparkcheck", token: session.token, sparkType: "weekly-auto" })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        btn.disabled = false;
-        if (res && res.status === "success") {
-          alert("\u26a1 Queued \u2014 Spark will run the auto check and report back.");
-        } else {
-          alert((res && res.message) || "Could not queue Spark Auto. Please try again.");
-        }
-      })
-      .catch(function () { btn.disabled = false; alert("Couldn't reach the server. Check your connection and try again."); });
-  }
 
   var formStarted = false;
   // DEPRECATED Oct 7, 2026: 8-step Weekly Manager Report retired.
-  // Location check-ins + Spark Auto cover everything. Kept for reference only — unreachable.
+  // Location check-ins cover everything. Kept for reference only — unreachable.
   function showReportForm() {
     $("#chooserCard").style.display = "none";
     $("#officeCard").style.display = "none";
@@ -1172,7 +1148,7 @@
 
   // =========================================================================
   // DEPRECATED: AREA MANAGER CHECK-IN (Dario) — Tuesday Check and Friday Sales Check.
-  // The chooser buttons were removed; location check-ins + Spark Auto replaced
+  // The chooser buttons were removed; location check-ins replaced
   // these person-based flows. Code kept for reference only — unreachable.
   // =========================================================================
   var AREA_SHOPS = ["Edgewater", "Pinecrest", "Studio"];
@@ -1417,7 +1393,7 @@
 
   // =========================================================================
   // DEPRECATED: KRYSTAL'S CHECK-IN — payroll, Tuesday duties, sales vs last week, card
-  // expenses. The chooser buttons were removed; location check-ins + Spark Auto
+  // expenses. The chooser buttons were removed; location check-ins
   // replaced these person-based flows. Code kept for reference only — unreachable.
   // =========================================================================
   var kMode = "";
