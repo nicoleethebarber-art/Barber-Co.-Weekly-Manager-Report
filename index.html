@@ -257,7 +257,6 @@
       <button type="button" class="submit" id="chooseEdgewater" style="width:100%;display:none;background:#2e2c28;color:var(--gold)">📦 Edgewater Check-in</button>
       <button type="button" class="submit" id="choosePinecrest" style="width:100%;display:none;background:#2e2c28;color:var(--gold)">📦 Pinecrest Check-in</button>
       <button type="button" class="submit" id="chooseStudio" style="width:100%;display:none;background:#2e2c28;color:var(--gold)">📦 Studio Check-in</button>
-      <button type="button" class="submit" id="chooseSpark" style="width:100%;display:none;background:#2e2c28;color:var(--gold)">⚡ Spark Auto</button>
       <button type="button" class="submit" id="chooseDash" style="width:100%;display:none;background:#2e2c28;color:var(--gold)">📊 Admin Dashboard</button>
       <button type="button" class="submit" id="chooseTeam" style="width:100%;display:none;background:#2e2c28;color:var(--gold)">✅ Team Tasks</button>
       <p style="text-align:center;color:var(--muted);font-size:12px;margin:4px 0 0">
@@ -276,7 +275,7 @@
         <select id="odType">
           <option value="expense" selected>Monthly Expense Report</option>
         </select>
-        <p style="font-size:12px;color:var(--muted);margin:6px 0 0">Commission payouts, hostess hours, and Bank &amp; Checks are handled automatically by Spark Auto.</p>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0 0">Only Monthly Expense Reports are filed here.</p>
       </div>
       <div class="field" id="odLocWrap" style="display:none">
         <label for="odLocation">Location *</label>
@@ -316,7 +315,7 @@
   </div>
 
   <!-- DEPRECATED: Area Manager Check-in (Dario's Tuesday / Friday routine).
-       The chooser buttons were removed; location check-ins + Spark Auto
+       The chooser buttons were removed; location check-ins
        replaced these person-based flows. Card and JS kept for reference only. -->
   <div class="card" id="areaCard" style="display:none">
     <div class="brand"><div class="name">BARBER &amp; CO</div><div class="miami">Dario</div></div>
@@ -345,7 +344,7 @@
   </div>
 
   <!-- DEPRECATED: Krystal's Check-in (payroll, Tuesday duties, sales, card expenses).
-       The chooser buttons were removed; location check-ins + Spark Auto
+       The chooser buttons were removed; location check-ins
        replaced these person-based flows. Card and JS kept for reference only. -->
   <div class="card" id="kCard" style="display:none">
     <div class="brand"><div class="name">BARBER &amp; CO</div><div class="miami">Krystal</div></div>
@@ -785,7 +784,7 @@
 
 <!-- Version query busts browser caches whenever the app changes.
      Bump this value on every deploy so managers always get the latest form. -->
-<script src="app.js?v=35"></script>
+<script src="app.js?v=36"></script>
 <script src="barber-ratings.js?v=1"></script>
 </body>
 </html>
