@@ -1105,19 +1105,18 @@
     var nm = String((session && session.name) || "").trim();
     var isNicole = /^nicole\b/i.test(nm);
     var admin = !!(session && session.isAdmin);
-    var vis = visibleLocations_();
-    $("#chooseEdgewater").style.display = vis.indexOf("Miami / Edgewater") > -1 ? "" : "none";
-    $("#choosePinecrest").style.display = vis.indexOf("Pinecrest") > -1 ? "" : "none";
-    $("#chooseStudio").style.display = vis.indexOf("Studio") > -1 ? "" : "none";
+    // Location check-ins moved into Team Tasks (Dec 1, 2026 — Nicole):
+    // no check-in can be started from this chooser anymore. Dario opens
+    // Pinecrest and Juan opens Edgewater from their Team Tasks pages;
+    // Nicole's admin page keeps all three for coverage. showLoc() and the
+    // check-in form itself are unchanged — only the entry points moved.
     $("#chooseDash").style.display = isNicole ? "" : "none";
     $("#chooseTeam").style.display = "";
     if (!showChooser.__init) {
       showChooser.__init = true;
       // chooseReport removed — 8-step report retired Oct 7, 2026.
       // chooseOffice removed — Monthly Expense Report button retired Oct 8, 2026 (Spark does it at month-end).
-      $("#chooseEdgewater").addEventListener("click", function () { showLoc("Miami / Edgewater"); });
-      $("#choosePinecrest").addEventListener("click", function () { showLoc("Pinecrest"); });
-      $("#chooseStudio").addEventListener("click", function () { showLoc("Studio"); });
+      // chooseEdgewater/choosePinecrest/chooseStudio removed Dec 1, 2026 — check-ins live in Team Tasks now.
       $("#chooseDash").addEventListener("click", showDash);
       $("#chooseTeam").addEventListener("click", showTeam);
     }
@@ -2333,14 +2332,14 @@
   // and Juan's pages, shown in the Week tab where each belongs. dueOff is the
   // weekday offset from Monday (Tue=1, Wed=2, Sun=6); all due end of day.
   var TT_DUTIES_DARIO = [
-    { key: "shopcheck", label: "Wednesday Pinecrest shop check", dueOff: 2, dueText: "Due Wednesday", weeks: [1, 2, 3, 4] },
+    { key: "shopcheck", label: "Wednesday Pinecrest shop check", dueOff: 2, dueText: "Due Wednesday", weeks: [1, 2, 3, 4], go: "ttDutyPinecrest" },
     { key: "training", label: "Weekly training session with your 2 trainees — the recap below is the proof", dueOff: 6, dueText: "Due Sunday", weeks: [1, 2, 3, 4] },
     { key: "teachback", label: "Teach-back session — a trainee teaches the skill back (twice a month)", dueOff: 6, dueText: "Due Sunday", weeks: [2, 4] },
     { key: "inventory", label: "Monthly inventory — products + shop supplies (block 1 hour in Squire)", dueOff: 6, dueText: "Due Sunday", weeks: [2] },
     { key: "supplyorder", label: "Shop supply order from the Week 2 inventory count", dueOff: 6, dueText: "Due Sunday", weeks: [3] }
   ];
   var TT_DUTIES_JUAN = [
-    { key: "tuesdaylist", label: "Tuesday Miami check-in", dueOff: 1, dueText: "Due Tuesday", weeks: [1, 2, 3, 4] },
+    { key: "tuesdaylist", label: "Tuesday Miami check-in", dueOff: 1, dueText: "Due Tuesday", weeks: [1, 2, 3, 4], go: "ttDutyEdgewater" },
     { key: "shopstandard", label: "Keep the shop to standard when no hostess is on shift — bathroom, hand-wash bowl, shampoo bowl, whatever you see", dueOff: 6, dueText: "Due Sunday", weeks: [1, 2, 3, 4] },
     { key: "growthplan", label: "Weekly Growth Plan 1-on-1s with 2–3 barbers — the form below is the proof", dueOff: 6, dueText: "Due Sunday", weeks: [1, 2, 3, 4] },
     { key: "inventory", label: "Inventory count", dueOff: 6, dueText: "Due Sunday", weeks: [2] },
@@ -2352,8 +2351,17 @@
       if (d.weeks.indexOf(tab) < 0) return;
       var done = ttCheckDone(person, wk, "duty_" + d.key);
       var cls = ttClassify(done, tab, ttDue(tab, d.dueOff, 23, 59));
-      h += '<label class="tt-check"><input type="checkbox" data-ttcheck="duty_' + d.key + '" data-ttperson="' + person + '" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
+      var row = '<label class="tt-check"' + (d.go ? ' style="flex:1;margin-bottom:0"' : "") + '><input type="checkbox" data-ttcheck="duty_' + d.key + '" data-ttperson="' + person + '" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
         '<span class="tt-check-label">' + escapeHtml(d.label) + ttStatusTag(cls, d.dueText) + "</span></label>";
+      // Duties that ARE a location check-in (Dario's shop check, Juan's
+      // Tuesday check-in) get an Open button that leads straight into the
+      // existing check-in form, pre-set to their location (Dec 1, 2026).
+      if (d.go) {
+        h += '<div style="display:flex;gap:8px;align-items:stretch;margin-bottom:10px">' + row +
+          '<button type="button" class="submit" id="' + d.go + '" style="width:auto;padding:0 18px;background:#2e2c28;color:var(--gold)">Open →</button></div>';
+      } else {
+        h += row;
+      }
     });
     return h;
   }
@@ -2571,7 +2579,7 @@
     else if (ttView === "juan") h += ttRenderJuan(ttWeek);
     else if (ttView === "krystal") h += ttRenderKrystal(ttWeek);
     else if (ttView === "barbers") h += ttRenderBarbers();
-    else h += '<div class="group"><h3>Team Tasks</h3><p class="hint">No team tasks on your page yet — use the shop check-ins as usual. If that looks wrong, let Nicole know.</p></div>';
+    else h += '<div class="group"><h3>Team Tasks</h3><p class="hint">No team tasks on your page yet. If that looks wrong, let Nicole know.</p></div>';
 
     body.innerHTML = h;
     ttBind(body);
@@ -2600,6 +2608,9 @@
     var link;
     link = $("#ttGoPinecrest", body); if (link) link.addEventListener("click", function () { showLoc("Pinecrest"); });
     link = $("#ttGoEdgewater", body); if (link) link.addEventListener("click", function () { showLoc("Miami / Edgewater"); });
+    link = $("#ttGoStudio", body); if (link) link.addEventListener("click", function () { showLoc("Studio"); });
+    link = $("#ttDutyPinecrest", body); if (link) link.addEventListener("click", function () { showLoc("Pinecrest"); });
+    link = $("#ttDutyEdgewater", body); if (link) link.addEventListener("click", function () { showLoc("Miami / Edgewater"); });
     link = $("#ttGoBarbers", body); if (link) link.addEventListener("click", function () { ttView = "barbers"; ttRender(); });
     var rb = $("#ttRecapSubmit", body); if (rb) rb.addEventListener("click", ttSubmitRecap);
     var gb = $("#ttGrowthSubmit", body); if (gb) gb.addEventListener("click", ttSubmitGrowth);
@@ -2727,6 +2738,17 @@
     // Barbers quick view
     h += '<div class="group"><h3>💈 Barbers</h3><p class="hint">Growth history for each barber, from Juan\'s weekly 1-on-1s.</p>' +
       '<button type="button" class="submit" id="ttGoBarbers" style="width:100%;background:#2e2c28;color:var(--gold)">View Barber History</button></div>';
+
+    // Shop check-ins — coverage (Dec 1, 2026): check-ins now live inside
+    // Team Tasks (Dario → Pinecrest, Juan → Edgewater on their own pages);
+    // Nicole keeps all three here in case she has to cover for someone.
+    h += '<div class="group"><h3>📦 Shop check-ins — coverage</h3>' +
+      '<p class="hint">The check-ins live on Dario\'s and Juan\'s pages now. Open any of them here if you need to cover.</p>' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+      '<button type="button" class="submit" id="ttGoEdgewater" style="width:100%;background:#2e2c28;color:var(--gold)">📦 Edgewater Check-in</button>' +
+      '<button type="button" class="submit" id="ttGoPinecrest" style="width:100%;background:#2e2c28;color:var(--gold)">📦 Pinecrest Check-in</button>' +
+      '<button type="button" class="submit" id="ttGoStudio" style="width:100%;background:#2e2c28;color:var(--gold)">📦 Studio Check-in</button>' +
+      "</div></div>";
 
     if (!ttServerOk) h += '<p class="hint" style="text-align:center">Entries are saved on this device. Live team data turns on when the TeamTasks backend file is added in Apps Script.</p>';
     return h;
