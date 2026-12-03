@@ -997,7 +997,13 @@
   // =========================================================================
   // ACCESS GATE — verify the 6-digit code before revealing the form
   // =========================================================================
+  function chromeBar(show) {
+    var pw = $(".progress-wrap");
+    if (pw) pw.style.display = show ? "" : "none";
+  }
+
   function showGate() {
+    chromeBar(false);
     $("#teamCard").style.display = "none";
     $("#gateCard").style.display = "";
     form.style.display = "none";
@@ -1006,6 +1012,11 @@
     function fail(msg) {
       err.textContent = msg; err.style.display = "block";
       btn.disabled = false; btn.textContent = "Unlock Report";
+      input.value = ""; paint();
+    }
+    function paint() {
+      var n = String(input.value || "").length;
+      $$("#pinDots span").forEach(function (d, i) { d.classList.toggle("f", i < n); });
     }
     function attempt() {
       var code = String(input.value || "").replace(/[^0-9]/g, "");
@@ -1034,8 +1045,26 @@
     }
 
     btn.addEventListener("click", attempt);
-    input.addEventListener("keydown", function (e) { if (e.key === "Enter") attempt(); });
-    input.focus();
+    // PIN keypad (mockup design, Dec 3, 2026): round pad + dots replace the
+    // typed field; the hidden #accessCode input still carries the value and
+    // the same verify call runs when the 6th digit lands.
+    function press(k) {
+      var v = String(input.value || "").replace(/[^0-9]/g, "");
+      if (k === "del") v = v.slice(0, -1);
+      else if (v.length < 6) v += k;
+      input.value = v; paint();
+      if (v.length === 6) setTimeout(attempt, 160);
+    }
+    $$(".pin-key[data-pin]").forEach(function (b) {
+      b.addEventListener("click", function () { press(b.getAttribute("data-pin")); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if ($("#gateCard").style.display === "none") return;
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === "Backspace") press("del");
+      else if (e.key === "Enter") attempt();
+    });
+    paint();
   }
 
   /** Lock identity fields to the verified manager. */
@@ -1094,6 +1123,7 @@
   }
 
   function showChooser() {
+    chromeBar(false);
     form.style.display = "none";
     $("#officeCard").style.display = "none";
     $("#areaCard").style.display = "none";
@@ -1697,6 +1727,7 @@
   }
 
   function showLoc(location) {
+    chromeBar(false);
     locLocation = location;
     $("#chooserCard").style.display = "none";
     form.style.display = "none";
@@ -1949,6 +1980,7 @@
   // ADMIN DASHBOARD (Nicole) — read-only: what's done, what's missing
   // =========================================================================
   function showDash() {
+    chromeBar(false);
     $("#chooserCard").style.display = "none";
     form.style.display = "none";
     $("#officeCard").style.display = "none";
@@ -2201,6 +2233,7 @@
   }
 
   function startForm() {
+    chromeBar(true);
     buildWeeklyTasks();
     buildRatingScales();
     buildChecklist("productOrder", "productOrder");
@@ -2450,9 +2483,9 @@
     return "pending";
   }
   function ttStatusTag(cls, dueText) {
-    if (cls === "done") return '<span class="tt-done-tag">✅ Done</span>';
-    if (cls === "late") return '<span class="tt-late">⏰ OVERDUE</span>';
-    if (cls === "missing") return '<span class="tt-late">❌ Missing</span>';
+    if (cls === "done") return '<span class="tt-done-tag">DONE</span>';
+    if (cls === "late") return '<span class="tt-late">LATE</span>';
+    if (cls === "missing") return '<span class="tt-late">MISSING</span>';
     return '<span class="tt-due-tag">' + escapeHtml(dueText || "This week") + "</span>";
   }
 
@@ -2588,12 +2621,27 @@
       h += "</div>";
     }
 
-    if (ttView === "nicole") h += ttRenderAdmin(ttWeek);
-    else if (ttView === "dario") h += ttRenderDario(ttWeek);
-    else if (ttView === "juan") h += ttRenderJuan(ttWeek);
-    else if (ttView === "krystal") h += ttRenderKrystal(ttWeek);
-    else if (ttView === "barbers") h += ttRenderBarbers();
-    else h += '<div class="group"><h3>Team Tasks</h3><p class="hint">No team tasks on your page yet. If that looks wrong, let Nicole know.</p></div>';
+    var content = "";
+    if (ttView === "nicole") content = ttRenderAdmin(ttWeek);
+    else if (ttView === "dario") content = ttRenderDario(ttWeek);
+    else if (ttView === "juan") content = ttRenderJuan(ttWeek);
+    else if (ttView === "krystal") content = ttRenderKrystal(ttWeek);
+    else if (ttView === "barbers") content = ttRenderBarbers();
+    else content = '<div class="group"><h3>Team Tasks</h3><p class="hint">No team tasks on your page yet. If that looks wrong, let Nicole know.</p></div>';
+
+    // Mockup person header + week progress (Dec 3, 2026): gold initial
+    // avatar, "Name — Week N", shop underneath, gold progress bar counted
+    // from the checkboxes this page actually rendered.
+    var TT_PEOPLE = { nicole: ["Nicole", "Admin · sees everything"], dario: ["Dario", "Pinecrest"], juan: ["Juan", "Edgewater"], krystal: ["Krystal", "Reading check-in"], barbers: ["Barbers", "Growth plans + training"] };
+    var meta = TT_PEOPLE[ttView];
+    if (meta) {
+      var ptitle = ttView === "barbers" ? meta[0] : meta[0] + " — Week " + ttWeek;
+      h += '<div class="tt-person-head"><div class="tt-avatar">' + meta[0].charAt(0) + '</div><div><h2>' + ptitle + '</h2><div class="sub">' + meta[1] + "</div></div></div>";
+      var total = (content.match(/data-ttcheck=/g) || []).length;
+      var doneN = (content.match(/data-ttcheck="[^"]*"[^>]* checked/g) || []).length;
+      if (total > 0) h += '<div class="tt-prog"><div style="width:' + Math.round(doneN / total * 100) + '%"></div></div>';
+    }
+    h += content;
 
     body.innerHTML = h;
     ttBind(body);
