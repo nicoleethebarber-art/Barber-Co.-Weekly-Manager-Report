@@ -294,6 +294,17 @@ function doPost(e) {
     // 2d-septies) REPORT VIEWER — open one submission's full answers (dashboard).
     if (data.action === 'reportDetail') return handleReportDetail_(data, mgr, isAdmin);
 
+    // 2d-octies) UNKNOWN-ACTION GUARD (added Dec 3, 2026) — any POST that
+    // carries an action which was not routed above is NOT a report. The
+    // legacy report form posts with no action field at all, so nothing with
+    // an unrecognized action may fall through into the report path. (Before
+    // this guard, Team Tasks posts — teamtasks / taskcheck / trainingrecap /
+    // growthplan / readingcheckin / taskassign — fell through and each one
+    // created a blank Weekly Manager Report + email.)
+    if (data.action) {
+      return json({ status: 'error', message: 'Unknown action: ' + data.action });
+    }
+
     // 2e) SECURITY SCREENING of attachments (type / size / count / duplicates)
     var screen = screenFiles_(data);
     if (!screen.ok) {
@@ -1382,6 +1393,14 @@ function fileApproved_(ref) {
         }
       }
     }
+    // Per Nicole (Oct 13, 2026): only count as FILED when files actually moved.
+    // If nothing moved, mark as FAILED and alert so it doesn't silently vanish.
+    if (moved === 0 && already === 0) {
+      setReviewStatus_(ref, STATUS.FAILED);
+      audit_('DRIVE FILING FAILED', { ref: ref, manager: manager, status: STATUS.FAILED, detail: 'No files moved to ' + target.getUrl() });
+      alertAdmin_('Drive filing failed', 'Reference ' + ref + ' filed 0 files into the official folder. It may need manual filing. Target: ' + target.getUrl());
+      return 'Filing failed for ' + ref + ' — 0 files moved, see Audit Log.';
+    }
     setReviewStatus_(ref, STATUS.COMPLETED);
     audit_('FILED TO OFFICIAL DRIVE', { ref: ref, manager: manager, fileCount: moved, status: STATUS.COMPLETED, detail: target.getUrl() });
     return 'Filed ' + ref + ' (' + moved + ' file(s)' + (already ? ', ' + already + ' already filed — not saved twice' : '') + ') → ' + weekName;
@@ -1448,9 +1467,10 @@ function weekYear_(weekStart) {
  * Picks where the week folder belongs, walking the shop's real filing tree
  * from the configured folder: an optional location level (used when the
  * configured folder is a shared parent like "Finance" holding one folder per
- * location, e.g. "1. Edgewater"), then an optional "Weekly MER" level, then
- * year, then month. A week belongs to the month it ENDS in, so a
- * Dec 29 - Jan 4 week files under January. Existing folders are matched
+ * location, e.g. "Edgewater"), then an optional "Weekly MER" level, then
+ * year, then month. A week belongs to the month its MONDAY falls in, so an
+ * Aug 31 - Sep 6 week files under August (cross-month weeks stay whole).
+ * Existing folders are matched
  * loosely ("8. August 2026" matches "August 2026"; "Edgewater" matches
  * "Miami / Edgewater"). Year and month folders are created when missing —
  * years as plain "2027" (only where the tree already files by year), months
@@ -1459,7 +1479,9 @@ function weekYear_(weekStart) {
  * above.
  */
 function filingParent_(dest, location, weekStart, weekEnd) {
-  var d = parseYmd_(weekEnd) || parseYmd_(weekStart);
+  // Per Nicole (Oct 13, 2026): file by the month the MONDAY (weekStart) falls in,
+  // so cross-month weeks stay whole and don't get split.
+  var d = parseYmd_(weekStart) || parseYmd_(weekEnd);
   if (!d) return dest;
   var node = locationChild_(dest, location) || dest;
   var mer = childContaining_(node, 'weekly mer');
@@ -1667,7 +1689,7 @@ function ensureOfficeFolderSheet_() {
   sh.appendRow(OFFICE_FOLDER_HEADERS);
   sh.getRange(1, 1, 1, OFFICE_FOLDER_HEADERS.length).setFontWeight('bold');
   sh.setFrozenRows(1);
-  [['Bank & Checks', 'https://drive.google.com/drive/folders/1D7bT6gRbtyYeinPR9_sfo-RzRQ-_i_wr', ''],
+  [['Bank & Checks', 'https://drive.google.com/drive/folders/1qUsSn1tBvIujKwJ10DxFDA3Jf_rxUJep', 'Finance root since Oct 2026 cleanup (was Bank & Checks - Old)'],
    ['Monthly Expense Report', 'https://drive.google.com/drive/folders/13Wa9fxdb1SU9kmbSj5dTirkoTvgwU-U1', ''],
    ['Commission - Edgewater', 'https://drive.google.com/drive/folders/18Dt2CcDMiH7zoV7cp6_ctan1tRTS6UA6', 'Hostess hours file here too'],
    ['Commission - Pinecrest', 'https://drive.google.com/drive/folders/1GgcPziZUI8u6TTmCDfv1XBIolJ49WY6i', 'Hostess hours file here too'],
