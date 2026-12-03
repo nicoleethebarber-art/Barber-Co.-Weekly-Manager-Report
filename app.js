@@ -2482,15 +2482,11 @@
     });
   }
 
-  // Team Tasks backend is NOT live yet: TeamTasks.gs still has to be pasted
-  // into the Apps Script editor and routed in doPost. Until then the server
-  // treats every Team Tasks POST as a Weekly Manager Report submission and
-  // emails Nicole a blank "report" (found Dec 3, 2026 — this is what created
-  // the phantom blank reports, e.g. just opening a Team Tasks page after
-  // entering someone's PIN). So all Team Tasks traffic stays on the local
-  // mirror, which is already how the pages work today. Flip to true in the
-  // same edit that ships the backend paste + redeploy.
-  var TT_BACKEND_LIVE = false;
+  // Team Tasks backend went LIVE Dec 3, 2026: TeamTasks.gs was added to the
+  // Apps Script project, routed in doPost ahead of the unknown-action guard,
+  // and the web app was redeployed as Version 25. Team Tasks traffic now
+  // syncs to the shared sheets; the local mirror remains as an offline cache.
+  var TT_BACKEND_LIVE = true;
 
   function ttPost(payload) {
     if (!TT_BACKEND_LIVE) return; // local mirror already saved — see note above
