@@ -2312,6 +2312,10 @@
     "Chair fill": "Building your book"
   };
   var TT_BOOK = "The Power of Your Subconscious Mind";
+  var TT_NAILED = ["Clean technique", "Good consultation", "Speed improved", "Consistency", "Client communication", "Detail & finish", "Confidence"];
+  var TT_SHAKY = ["Blending", "Speed", "Consultation", "Consistency", "Detail & finish", "Confidence", "Missed steps / sanitation"];
+  var TT_NEXTSTEPS = ["Teach-back next week", "More practice", "Ready for sign-off", "Repeat category"];
+  var ttRecapPhoto = "";   // compressed data URL for the recap being filled in
   var TT_STORE_KEY = "barberco_teamtasks_v1";
   var TT_WEEKLY_ADMIN = [
     { key: "payroll", label: "Payroll" },
@@ -2389,6 +2393,8 @@
     s.growth = s.growth || [];
     s.reading = s.reading || [];
     s.tasks = s.tasks || [];
+    s.videos = s.videos || {};       // category -> watch-first video URL
+    s.requests = s.requests || [];   // "I want to learn" training requests
     return s;
   }
   function ttSaveLocal() { try { localStorage.setItem(TT_STORE_KEY, JSON.stringify(ttLocal)); } catch (e) {} }
@@ -2520,7 +2526,7 @@
     ttLocal[kind].push(entry);
     if (ttLocal[kind].length > 300) ttLocal[kind] = ttLocal[kind].slice(-300);
     ttSaveLocal();
-    var action = kind === "recaps" ? "trainingrecap" : kind === "growth" ? "growthplan" : "readingcheckin";
+    var action = kind === "recaps" ? "trainingrecap" : kind === "growth" ? "growthplan" : kind === "requests" ? "learnrequest" : "readingcheckin";
     ttPost({ action: action, type: action, entry: entry });
   }
   function ttSetCheck(person, weekKey, itemKey, done) {
@@ -2624,6 +2630,33 @@
     var gb = $("#ttGrowthSubmit", body); if (gb) gb.addEventListener("click", ttSubmitGrowth);
     var kb = $("#ttReadSubmit", body); if (kb) kb.addEventListener("click", ttSubmitReading);
     var ab = $("#ttAssignSubmit", body); if (ab) ab.addEventListener("click", ttSubmitAssign);
+    // Training upgrade wiring (Dec 3, 2026)
+    var vb = $("#ttVideoSave", body); if (vb) vb.addEventListener("click", ttSaveVideo);
+    var qb = $("#ttReqSubmit", body); if (qb) qb.addEventListener("click", ttSubmitRequest);
+    $$("[data-ttreqdone]", body).forEach(function (box) {
+      box.addEventListener("change", function () { ttRequestDone(box.getAttribute("data-ttreqdone"), box.checked); });
+    });
+    $$(".tt-taps input", body).forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var wrap = inp.closest(".tt-taps"); if (!wrap) return;
+        var kind = wrap.getAttribute("data-kind");
+        var cls = kind === "good" ? "on-good" : kind === "bad" ? "on-bad" : "on-next";
+        if (inp.type === "radio") $$("input", wrap).forEach(function (x) { x.closest("label").classList.remove(cls); });
+        inp.closest("label").classList.toggle(cls, inp.checked);
+      });
+    });
+    var catSel = $("#ttR_category", body);
+    if (catSel) catSel.addEventListener("change", ttPaintRecapVideo);
+    ttPaintRecapVideo();
+    var photoInp = $("#ttR_photo", body);
+    if (photoInp) photoInp.addEventListener("change", function () {
+      var f = photoInp.files && photoInp.files[0]; if (!f) return;
+      compressImage(f).then(function (obj) {
+        ttRecapPhoto = obj.dataUrl;
+        var prev = $("#ttR_photoPrev", body);
+        if (prev) { prev.src = obj.dataUrl; prev.style.display = ""; }
+      }).catch(function () {});
+    });
     // Recap conditional fields
     var sd = $$("input[name='ttR_done']", body);
     sd.forEach(function (r) { r.addEventListener("change", function () { ttPaintYesNo(body, "ttR_done"); ttToggleRecapExtras(body); }); });
@@ -2634,8 +2667,9 @@
     $$("input[name='ttG_hit']", body).forEach(function (r) { r.addEventListener("change", function () { ttPaintYesNo(body, "ttG_hit"); }); });
     $$("input[name='ttR_skill']", body).forEach(function (r) {
       r.addEventListener("change", function () {
+        var picked = parseInt(ttRadioVal(body, "ttR_skill") || "0", 10);
         $$("input[name='ttR_skill']", body).forEach(function (x) {
-          x.closest("label").classList.toggle("on", x.checked);
+          x.closest("label").classList.toggle("on", parseInt(x.value, 10) <= picked);
         });
       });
     });
@@ -2809,6 +2843,100 @@
     return out;
   }
 
+  // ---- Training upgrade (Dec 3, 2026): videos, requests, skill ladder ------
+  function ttVideos() {
+    var out = {};
+    var srv = (ttServer && ttServer.videos) || {};
+    Object.keys(srv).forEach(function (k) { if (srv[k]) out[k] = srv[k]; });
+    Object.keys(ttLocal.videos || {}).forEach(function (k) { if (ttLocal.videos[k]) out[k] = ttLocal.videos[k]; });
+    return out;
+  }
+  function ttSaveVideo() {
+    var cat = ($("#ttV_cat") || {}).value || "";
+    var url = String(($("#ttV_url") || {}).value || "").trim();
+    if (!cat) return;
+    if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+    ttLocal.videos[cat] = url;
+    ttSaveLocal();
+    ttPost({ action: "ttvideo", type: "ttvideo", video: { category: cat, url: url } });
+    ttFlash = url ? "🎬 Video saved for " + cat + "." : "🎬 Video removed for " + cat + ".";
+    ttRender();
+  }
+  function ttPaintRecapVideo() {
+    var el = $("#ttR_video"); if (!el) return;
+    var cat = ($("#ttR_category") || {}).value || "";
+    var url = ttVideos()[cat];
+    el.innerHTML = url ? '🎬 Watch-first for this skill: <a href="' + escapeHtml(url) + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700">▶ Watch the video</a>' : "";
+  }
+  function ttChipVals(body, name) {
+    var out = [];
+    $$("input[name='" + name + "']:checked", body).forEach(function (c) { out.push(c.value); });
+    return out.join(", ");
+  }
+  function ttSubmitRequest() {
+    var barber = ($("#ttQ_barber") || {}).value || "";
+    var cat = ($("#ttQ_cat") || {}).value || "";
+    var note = String(($("#ttQ_note") || {}).value || "").trim();
+    if (!barber || !cat) { ttErr("ttQ_error", "Pick the barber and the skill."); return; }
+    var entry = { id: uuid(), person: "dario", by: session ? session.name : "", at: Date.now(),
+      barber: barber, category: cat, note: note, done: false };
+    ttSaveEntry("requests", entry);
+    ttFlash = "🎓 Training request sent to Dario: " + barber + " — " + cat + ".";
+    ttFormDirty = false;
+    ttRender();
+  }
+  function ttRequestDone(id, done) {
+    (ttLocal.requests || []).forEach(function (e) { if (e.id === id) e.done = done; });
+    if (ttServer && ttServer.requests) ttServer.requests.forEach(function (e) { if (e.id === id) e.done = done; });
+    ttSaveLocal();
+    ttPost({ action: "learnrequest", type: "learnrequest", entry: { id: id, done: done } });
+    ttRender();
+  }
+  function ttLadder(barber) {
+    var byCat = {};
+    ttAll("recaps").filter(function (e) { return e.trainee === barber && e.done === "Yes"; }).forEach(function (e) {
+      (byCat[e.category] = byCat[e.category] || []).push(e);
+    });
+    var flags = ttFlags().filter(function (f) { return f.barber === barber; });
+    var rows = [];
+    Object.keys(byCat).forEach(function (cat) {
+      var es = byCat[cat].slice().sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+      var last = es[es.length - 1];
+      rows.push({ cat: cat, lvl: parseInt(last.skill, 10) || 0,
+        signed: last.moveOn === "moveon" || last.nextStep === "Ready for sign-off",
+        trend: es.map(function (e) { return e.skill; }).join(" \u2192 "),
+        sessions: es.length, flag: flags.some(function (f) { return f.category === cat; }), number: "" });
+    });
+    flags.forEach(function (f) {
+      if (!byCat[f.category]) rows.push({ cat: f.category, lvl: 0, signed: false, trend: "", sessions: 0, flag: true, number: f.number });
+    });
+    rows.sort(function (a, b) { return (b.flag - a.flag) || (a.signed - b.signed) || (b.sessions - a.sessions); });
+    return rows;
+  }
+  function ttLadderHtml(barber) {
+    var rows = ttLadder(barber);
+    if (!rows.length) return "";
+    var signedCount = rows.filter(function (r) { return r.signed; }).length;
+    var h = '<p class="hint" style="margin:10px 0 6px"><b>Skill ladder</b> \u00b7 ' + signedCount + " signed off \u00b7 " + rows.length + " of " + TT_CATEGORIES.length + " skills touched</p>";
+    rows.forEach(function (r) {
+      h += '<div class="tt-ladder"><div class="tt-lad-name">' + escapeHtml(r.cat) + "</div>" +
+        '<div class="tt-lad-bar"><div class="tt-lad-fill" style="width:' + (r.lvl * 20) + '%"></div></div>' +
+        '<div class="tt-lad-sub">' + (r.signed ? '\u2705 Signed off' : r.sessions ? "Level " + r.lvl + " of 5 \u00b7 " + r.sessions + (r.sessions === 1 ? " session" : " sessions") + (r.trend ? " \u00b7 scores " + escapeHtml(r.trend) : "") : "Not started") +
+        (r.flag ? ' \u00b7 <span style="color:var(--no);font-weight:700">\u2691 Flagged by Juan\'s numbers' + (r.number ? " (" + escapeHtml(r.number) + ")" : "") + "</span>" : "") + "</div></div>";
+    });
+    return h;
+  }
+  function ttVideoListHtml() {
+    var vids = ttVideos();
+    var cats = Object.keys(vids).filter(function (c) { return vids[c]; });
+    if (!cats.length) return '<p class="hint">No videos yet \u2014 add the first one above.</p>';
+    var h = "";
+    cats.forEach(function (c) {
+      h += '<div class="tt-vid-row"><span style="flex:1">' + escapeHtml(c) + '</span><a href="' + escapeHtml(vids[c]) + '" target="_blank" rel="noopener">\u25b6 Watch</a></div>';
+    });
+    return h;
+  }
+
   function ttSubmitAssign() {
     var person = $("#ttA_person").value;
     var text = String($("#ttA_text").value || "").trim();
@@ -2844,6 +2972,7 @@
 
     h += '<div class="field"><label for="ttR_trainee">Trainee name <span class="req">*</span></label><select id="ttR_trainee">' + ttOptions(TT_BARBERS) + "</select></div>" +
       '<div class="field"><label for="ttR_category">Category <span class="req">*</span></label><select id="ttR_category">' + ttOptions(TT_CATEGORIES) + "</select></div>" +
+      '<div class="hint" id="ttR_video" style="margin:-4px 0 10px"></div>' +
       '<div class="field"><label for="ttR_week">Week #</label><select id="ttR_week">' +
       [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (n === tab ? " selected" : "") + ">Week " + n + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label>Session done? <span class="req">*</span></label><div class="yesno">' +
@@ -2853,15 +2982,40 @@
       '<div class="field"><label for="ttR_reason">Why not? <span class="req">*</span></label><input type="text" id="ttR_reason" maxlength="300"></div>' +
       '<div class="field"><label for="ttR_makeup">Makeup date <span class="req">*</span></label><input type="date" id="ttR_makeup"></div></div>' +
       '<div class="field"><label for="ttR_covered">What was covered <span class="req">*</span></label><textarea id="ttR_covered" maxlength="1000"></textarea></div>' +
-      '<div class="field"><label>Skill level this week (1–5) <span class="req">*</span></label><div class="rate-scale">' +
-      [1, 2, 3, 4, 5].map(function (n) { return '<label><input type="radio" name="ttR_skill" value="' + n + '">' + n + "</label>"; }).join("") + "</div>" +
-      '<div class="rate-legend">1 = just starting · 5 = ready to teach it</div></div>' +
+      '<div class="field"><label>What they nailed (tap all that apply)</label><div class="tt-taps" data-kind="good">' +
+      TT_NAILED.map(function (t) { return '<label><input type="checkbox" name="ttR_nailed" value="' + t + '">' + t + "</label>"; }).join("") + "</div></div>" +
+      '<div class="field"><label>Still shaky (tap all that apply)</label><div class="tt-taps" data-kind="bad">' +
+      TT_SHAKY.map(function (t) { return '<label><input type="checkbox" name="ttR_shaky" value="' + t + '">' + t + "</label>"; }).join("") + "</div></div>" +
+      '<div class="field"><label>Photo of the work</label><label class="upload-btn" for="ttR_photo">📷 Add a photo</label>' +
+      '<input type="file" id="ttR_photo" accept="image/*" style="display:none"><img id="ttR_photoPrev" class="tt-photo-thumb" style="display:none" alt=""></div>' +
+      '<div class="field"><label>Score this week <span class="req">*</span></label><div class="rate-scale tt-stars">' +
+      [1, 2, 3, 4, 5].map(function (n) { return '<label><input type="radio" name="ttR_skill" value="' + n + '">★</label>'; }).join("") + "</div>" +
+      '<div class="rate-legend">1 star = just starting · 5 stars = ready to teach it</div></div>' +
       '<div class="field"><label for="ttR_practice">Practice for next week <span class="req">*</span></label><textarea id="ttR_practice" maxlength="1000"></textarea></div>' +
-      '<div id="ttR_moveWrap" style="display:none"><div class="field"><label>Week 4 — ready to move on?</label><div class="yesno">' +
-      '<label><input type="radio" name="ttR_move" value="moveon">Ready to move on</label>' +
-      '<label><input type="radio" name="ttR_move" value="repeat">Repeat category</label></div></div></div>' +
+      '<div class="field"><label>Next step <span class="req">*</span></label><div class="tt-taps" data-kind="next">' +
+      TT_NEXTSTEPS.map(function (t) { return '<label><input type="radio" name="ttR_next" value="' + t + '">' + t + "</label>"; }).join("") + "</div></div>" +
       '<div class="error-note" id="ttR_error"></div>' +
       '<button type="button" class="submit" id="ttRecapSubmit" style="width:100%">Submit Recap</button></div>';
+
+    // Watch-first videos (Dec 3, 2026): one link per skill, set once.
+    h += '<div class="group"><h3>🎬 Watch-first videos</h3>' +
+      '<p class="hint">One video per skill — trainees watch it before the session. Paste a YouTube link once; it sticks to that skill for everyone.</p>' +
+      '<div class="field"><label for="ttV_cat">Skill</label><select id="ttV_cat">' + ttOptions(TT_CATEGORIES) + "</select></div>" +
+      '<div class="field"><label for="ttV_url">Video link</label><input type="url" id="ttV_url" placeholder="https://youtube.com/…" maxlength="500"></div>' +
+      '<button type="button" class="submit" id="ttVideoSave" style="width:100%">Save video</button>' +
+      '<div style="margin-top:10px">' + ttVideoListHtml() + "</div></div>";
+
+    // Training requests inbox (Dec 3, 2026): "I want to learn" asks land here.
+    var openReqs = ttAll("requests").filter(function (e) { return !e.done; }).slice().reverse();
+    if (openReqs.length) {
+      h += '<div class="group"><h3>📥 Training requests</h3>';
+      openReqs.forEach(function (e) {
+        h += '<label class="tt-check"><input type="checkbox" data-ttreqdone="' + e.id + '">' +
+          '<span class="tt-check-label">' + escapeHtml(e.barber) + " — " + escapeHtml(e.category) +
+          (e.note ? '<span style="display:block;font-weight:400;color:var(--muted);font-size:13px">' + escapeHtml(e.note) + "</span>" : "") + "</span></label>";
+      });
+      h += '<p class="hint">Tick one off once it\'s covered in a session.</p></div>';
+    }
 
     var mine = ttAssignedRows("dario", tab);
     if (mine) h += '<div class="group"><h3>📌 Assigned to you — Week ' + tab + "</h3>" + mine + "</div>";
@@ -2874,7 +3028,13 @@
       " · Skill " + escapeHtml(e.skill) + "/5" +
       (e.moveOn ? " · " + (e.moveOn === "moveon" ? "Ready to move on" : "Repeat category") : "") + "</div>" +
       '<div style="margin-top:4px">Covered: ' + escapeHtml(e.covered) + "</div>" +
-      '<div>Practice: ' + escapeHtml(e.practice) + "</div></div>";
+      (e.nailed ? '<div>✅ Nailed: ' + escapeHtml(e.nailed) + "</div>" : "") +
+      (e.shaky ? '<div>⚠️ Shaky: ' + escapeHtml(e.shaky) + "</div>" : "") +
+      '<div>Practice: ' + escapeHtml(e.practice) + "</div>" +
+      (e.nextStep ? '<div>Next step: ' + escapeHtml(e.nextStep) + "</div>" : "") +
+      (e.photoUrl ? '<div style="margin-top:4px"><a href="' + escapeHtml(e.photoUrl) + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700">📷 Photo of the work</a></div>' : "") +
+      (e.photo ? '<img class="tt-photo-thumb" src="' + e.photo + '" alt="Recap photo">' : "") +
+      "</div>";
   }
   function ttSubmitRecap() {
     var body = $("#ttBody");
@@ -2886,19 +3046,24 @@
     var covered = String($("#ttR_covered").value || "").trim();
     var skill = ttRadioVal(body, "ttR_skill");
     var practice = String($("#ttR_practice").value || "").trim();
-    var moveOn = ttRadioVal(body, "ttR_move");
+    var nextStep = ttRadioVal(body, "ttR_next");
+    var nailed = ttChipVals(body, "ttR_nailed");
+    var shaky = ttChipVals(body, "ttR_shaky");
+    var moveOn = nextStep === "Ready for sign-off" ? "moveon" : nextStep === "Repeat category" ? "repeat" : "";
     if (!done) { ttErr("ttR_error", "Was the session done? Pick Yes or No."); return; }
     if (done === "No" && (!reason || !makeup)) { ttErr("ttR_error", "If the session didn't happen, add the reason and a makeup date."); return; }
     if (!covered) { ttErr("ttR_error", "Add what was covered."); return; }
     if (!skill) { ttErr("ttR_error", "Pick the skill level (1–5)."); return; }
     if (!practice) { ttErr("ttR_error", "Add the practice for next week."); return; }
-    if (week === 4 && !moveOn) { ttErr("ttR_error", "Week 4: is the trainee ready to move on, or repeat the category?"); return; }
+    if (!nextStep) { ttErr("ttR_error", "Pick the next step."); return; }
     var entry = {
       id: uuid(), person: "dario", by: session ? session.name : "", at: Date.now(),
       weekKey: ttMonthKey() + "-W" + week, week: week,
       trainee: trainee, category: category, done: done, reason: reason, makeup: makeup,
-      covered: covered, skill: skill, practice: practice, moveOn: moveOn || ""
+      covered: covered, skill: skill, practice: practice, moveOn: moveOn || "",
+      nailed: nailed, shaky: shaky, nextStep: nextStep, photo: ttRecapPhoto || "", photoUrl: ""
     };
+    ttRecapPhoto = "";
     ttSaveEntry("recaps", entry);
     ttFlash = "✅ Recap saved for " + trainee + " — thank you!";
     ttWeek = week; ttFormDirty = false;
@@ -3011,11 +3176,23 @@
   function ttRenderBarbers() {
     var growth = ttAll("growth"), recaps = ttAll("recaps"), flags = ttFlags(), h = "";
     h += '<div class="group"><h3>💈 Barbers</h3><p class="hint">Growth history from Juan\'s weekly 1-on-1s, and training sessions from Dario\'s recaps. Newest first.</p></div>';
+    h += '<div class="group"><h3>🎓 Request training</h3>' +
+      '<p class="hint">A barber wants to learn something? Put it here — it lands on Dario\'s page.</p>' +
+      '<div class="field"><label for="ttQ_barber">Barber</label><select id="ttQ_barber">' + ttOptions(TT_BARBERS) + "</select></div>" +
+      '<div class="field"><label for="ttQ_cat">Skill</label><select id="ttQ_cat">' + ttOptions(TT_CATEGORIES) + "</select></div>" +
+      '<div class="field"><label for="ttQ_note">Note (optional)</label><input type="text" id="ttQ_note" maxlength="300" placeholder="Anything Dario should know…"></div>' +
+      '<div class="error-note" id="ttQ_error"></div>' +
+      '<button type="button" class="submit" id="ttReqSubmit" style="width:100%">Send request to Dario</button></div>';
     TT_BARBERS.forEach(function (b) {
       var ge = growth.filter(function (e) { return e.barber === b; }).slice().reverse();
       var te = recaps.filter(function (e) { return e.trainee === b; }).slice().reverse();
       var flagged = flags.some(function (f) { return f.barber === b; });
       h += '<div class="group"><h3>' + escapeHtml(b) + (flagged ? '<span class="tt-late">⚑ Flagged for training</span>' : "") + "</h3>";
+      h += ttLadderHtml(b);
+      ttAll("requests").filter(function (e) { return e.barber === b && !e.done; }).forEach(function (e) {
+        h += '<div class="tt-entry"><div class="tt-entry-head">🎓 Requested: ' + escapeHtml(e.category) + '</div>' +
+          (e.note ? '<div style="margin-top:2px">' + escapeHtml(e.note) + "</div>" : "") + "</div>";
+      });
       if (!ge.length && !te.length) h += '<p class="hint">No entries yet.</p>';
       ge.forEach(function (e) {
         h += '<div class="tt-entry"><div class="tt-entry-head">' + escapeHtml(e.number) + ": " + escapeHtml(e.lastWeek || "—") + " → " + escapeHtml(e.thisWeek) + "</div>" +
