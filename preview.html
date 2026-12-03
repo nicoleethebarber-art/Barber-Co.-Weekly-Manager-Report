@@ -13,16 +13,17 @@ body{background:var(--bg);color:var(--txt);font-family:'Helvetica Neue',Helvetic
 h1{font-size:34px;font-weight:200;letter-spacing:4px;line-height:1.15;text-align:center;margin-top:14px}
 h1 b{font-weight:800}
 .tagline{font-family:Georgia,serif;font-style:italic;font-size:17px;color:var(--gold2);text-align:center;margin-top:10px}
-.rule{width:56px;height:2px;background:var(--gold);margin:22px auto 26px}
-.dots{display:flex;gap:13px;justify-content:center;margin-bottom:28px}
-.dot{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--gold)}
-.dot.on{background:var(--gold)}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;max-width:272px;margin:0 auto}
-.key{height:62px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:23px;font-weight:200;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
-.key:active{border-color:var(--gold)}
-.key.gold{border-color:rgba(201,162,39,.55);color:var(--gold);font-size:13px;letter-spacing:1px}
-.enter{margin:26px auto 0;display:block;width:272px;background:var(--gold);color:#050505;border:none;padding:15px 0;border-radius:999px;font-size:12.5px;letter-spacing:3.5px;font-weight:700;cursor:pointer}
-.foot{text-align:center;color:var(--mut);font-size:10px;letter-spacing:3px;margin-top:26px}
+.rule{width:56px;height:2px;background:var(--gold);margin:22px auto 24px}
+label{display:block;font-size:10px;letter-spacing:3px;color:var(--gold);margin:16px 0 7px}
+input{width:100%;background:#111109;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:14px 15px;font-size:15px}
+input::placeholder{color:#6E695E}
+.goldbtn{display:block;width:100%;background:var(--gold);color:#050505;border:none;padding:15px 0;border-radius:999px;font-size:12.5px;letter-spacing:3.5px;font-weight:700;margin-top:22px;cursor:pointer}
+.switch{text-align:center;margin-top:18px;font-size:13px;color:var(--mut)}
+.switch a{color:var(--gold);text-decoration:none;letter-spacing:.5px;cursor:pointer}
+.foot{text-align:center;color:var(--mut);font-size:10px;letter-spacing:3px;margin-top:30px}
+.names{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+.name{border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:9px 18px;font-size:13px;letter-spacing:1px;cursor:pointer}
+.name.on{border-color:var(--gold);background:var(--gold);color:#050505;font-weight:700}
 .divider{border:none;border-top:1px solid var(--line);margin:44px 0 6px}
 .phead{display:flex;align-items:center;gap:13px;margin-top:22px}
 .avatar{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);font-family:Georgia,serif;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
@@ -42,27 +43,47 @@ h1 b{font-weight:800}
 .chip{margin-left:auto;flex:none;font-size:8.5px;letter-spacing:1.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
 .chip.done{border-color:var(--gold);color:var(--gold)}
 .chip.late{border-color:#8a4b2a;color:#D89A6A}
-.goldbtn{display:block;width:100%;background:var(--gold);color:#050505;border:none;padding:14px 0;border-radius:999px;font-size:12px;letter-spacing:3px;font-weight:700;margin-top:16px;cursor:pointer}
 .ghostbtn{display:block;width:100%;background:transparent;color:var(--gold);border:1px solid var(--gold);padding:13px 0;border-radius:999px;font-size:12px;letter-spacing:3px;margin-top:10px;text-align:center}
+.hidden{display:none}
 </style></head>
 <body>
   <div class="topbar"><div class="mono">BU</div><div class="wm">THE BARBERS<br>UNIVERSITY<small>MIAMI · EST. 2026</small></div></div>
-  <div class="kicker">TEAM ACCESS</div>
-  <h1>WELCOME<br><b>BACK</b></h1>
-  <div class="tagline">The Harvard of Barbers.</div>
-  <div class="rule"></div>
-  <div class="dots" id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
-  <div class="pad" id="pad">
-    <div class="key">1</div><div class="key">2</div><div class="key">3</div>
-    <div class="key">4</div><div class="key">5</div><div class="key">6</div>
-    <div class="key">7</div><div class="key">8</div><div class="key">9</div>
-    <div class="key gold" data-act="del">DEL</div><div class="key">0</div><div class="key gold" data-act="clr">×</div>
+
+  <div id="loginView">
+    <div class="kicker">TEAM ACCESS</div>
+    <h1>WELCOME<br><b>BACK</b></h1>
+    <div class="tagline">The Harvard of Barbers.</div>
+    <div class="rule"></div>
+    <label>USERNAME</label>
+    <input type="text" placeholder="your username" autocomplete="username">
+    <label>PASSWORD</label>
+    <input type="password" placeholder="your password" autocomplete="current-password">
+    <button class="goldbtn">LOG IN</button>
+    <div class="switch">First time here? <a id="toSetup">Create your login</a></div>
+    <div class="foot">THE BARBERS UNIVERSITY — TEAM</div>
   </div>
-  <button class="enter">ENTER</button>
-  <div class="foot">BARBER &amp; CO — INTERNAL</div>
+
+  <div id="setupView" class="hidden">
+    <div class="kicker">FIRST TIME</div>
+    <h1>CREATE YOUR<br><b>LOGIN</b></h1>
+    <div class="tagline">Takes ten seconds.</div>
+    <div class="rule"></div>
+    <label>1 · TAP YOUR NAME</label>
+    <div class="names" id="names">
+      <div class="name">Nicole</div><div class="name">Dario</div><div class="name">Juan</div><div class="name">Krystal</div>
+    </div>
+    <label>2 · PICK A USERNAME</label>
+    <input type="text" placeholder="e.g. dario305" autocomplete="username">
+    <label>3 · MAKE A PASSWORD</label>
+    <input type="password" placeholder="your new password" autocomplete="new-password">
+    <input type="password" placeholder="type it again" autocomplete="new-password" style="margin-top:9px">
+    <button class="goldbtn">CREATE MY LOGIN</button>
+    <div class="switch">Already have one? <a id="toLogin">Log in</a></div>
+    <div class="foot">THE BARBERS UNIVERSITY — TEAM</div>
+  </div>
 
   <hr class="divider">
-  <div class="kicker" style="margin-top:26px">A PERSON'S PAGE — EXAMPLE</div>
+  <div class="kicker" style="margin-top:26px">AFTER LOGIN — EXAMPLE</div>
   <div class="phead"><div class="avatar">D</div><div><div class="pname">DARIO</div><div class="psub">PINECREST · WEEK 1</div></div></div>
   <div class="prog"><i></i></div>
   <div class="pills" id="pills"><div class="pill on">WEEK 1</div><div class="pill">WEEK 2</div><div class="pill">WEEK 3</div><div class="pill">WEEK 4</div></div>
@@ -74,13 +95,13 @@ h1 b{font-weight:800}
   <div class="ghostbtn">REQUEST TRAINING</div>
   <div class="foot">THE BARBERS UNIVERSITY — TEAM</div>
 <script>
-var n=0,dots=document.getElementById('dots').children;
-document.getElementById('pad').addEventListener('click',function(e){
-  var k=e.target.closest('.key'); if(!k) return;
-  if(k.dataset.act==='del'){ if(n>0)n--; }
-  else if(k.dataset.act==='clr'){ n=0; }
-  else if(n<6){ n++; }
-  for(var i=0;i<6;i++) dots[i].className='dot'+(i<n?' on':'');
+var lv=document.getElementById('loginView'),sv=document.getElementById('setupView');
+document.getElementById('toSetup').onclick=function(){lv.classList.add('hidden');sv.classList.remove('hidden');window.scrollTo(0,0)};
+document.getElementById('toLogin').onclick=function(){sv.classList.add('hidden');lv.classList.remove('hidden');window.scrollTo(0,0)};
+document.getElementById('names').addEventListener('click',function(e){
+  var p=e.target.closest('.name'); if(!p) return;
+  this.querySelectorAll('.name').forEach(function(x){x.classList.remove('on')});
+  p.classList.add('on');
 });
 document.getElementById('pills').addEventListener('click',function(e){
   var p=e.target.closest('.pill'); if(!p) return;
