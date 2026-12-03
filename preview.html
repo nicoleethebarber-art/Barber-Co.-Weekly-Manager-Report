@@ -1,73 +1,39 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Team Login — Style Preview</title>
+<title>Team Login — Preview</title>
 <style>
-:root{--gold:#C9A227;--gold2:#E3C766;--bg:#050505;--panel:#0D0D0D;--line:#2A2517;--txt:#F2EDE3;--mut:#A79F8C}
+:root{--gold:#C9A227;--gold2:#E3C766;--bg:#050505;--line:#2A2517;--txt:#F2EDE3;--mut:#A79F8C}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--txt);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;max-width:430px;margin:0 auto;padding:0 22px 40px}
 .topbar{display:flex;align-items:center;gap:11px;padding:18px 2px 14px;border-bottom:1px solid rgba(201,162,39,.25)}
 .mono{width:40px;height:40px;border:1.5px solid var(--gold);border-radius:50%;color:var(--gold);font-family:Georgia,serif;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
 .wm{font-size:12.5px;letter-spacing:3px;line-height:1.35}
 .wm small{display:block;font-size:7.5px;letter-spacing:4px;color:var(--gold);margin-top:2px}
-.kicker{font-size:10.5px;letter-spacing:6px;color:var(--gold);text-align:center;margin-top:40px}
-h1{font-size:34px;font-weight:200;letter-spacing:4px;line-height:1.15;text-align:center;margin-top:14px}
-h1 b{font-weight:800}
-.tagline{font-family:Georgia,serif;font-style:italic;font-size:17px;color:var(--gold2);text-align:center;margin-top:10px}
-.rule{width:56px;height:2px;background:var(--gold);margin:22px auto 24px}
-label{display:block;font-size:10px;letter-spacing:3px;color:var(--gold);margin:16px 0 7px}
+form{margin-top:34px}
+label{display:block;font-size:10px;letter-spacing:3px;color:var(--gold);margin:18px 0 7px}
 input{width:100%;background:#111109;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:14px 15px;font-size:15px}
 input::placeholder{color:#6E695E}
-.goldbtn{display:block;width:100%;background:var(--gold);color:#050505;border:none;padding:15px 0;border-radius:999px;font-size:12.5px;letter-spacing:3.5px;font-weight:700;margin-top:22px;cursor:pointer}
-.switch{text-align:center;margin-top:18px;font-size:13px;color:var(--mut)}
-.switch a{color:var(--gold);text-decoration:none;letter-spacing:.5px;cursor:pointer}
-.foot{text-align:center;color:var(--mut);font-size:10px;letter-spacing:3px;margin-top:30px}
+.goldbtn{display:block;width:100%;background:var(--gold);color:#050505;border:none;padding:15px 0;border-radius:999px;font-size:12.5px;letter-spacing:3.5px;font-weight:700;margin-top:24px;cursor:pointer}
+.switch{text-align:center;margin-top:20px;font-size:13px;color:var(--mut)}
+.switch a{color:var(--gold);text-decoration:none;cursor:pointer}
 .names{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
 .name{border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:9px 18px;font-size:13px;letter-spacing:1px;cursor:pointer}
 .name.on{border-color:var(--gold);background:var(--gold);color:#050505;font-weight:700}
-.divider{border:none;border-top:1px solid var(--line);margin:44px 0 6px}
-.phead{display:flex;align-items:center;gap:13px;margin-top:22px}
-.avatar{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);font-family:Georgia,serif;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
-.pname{font-size:19px;letter-spacing:2.5px;font-weight:600}
-.psub{font-size:10px;letter-spacing:3px;color:var(--gold);margin-top:3px}
-.prog{height:5px;background:#1C1A12;border-radius:99px;margin-top:20px;overflow:hidden}
-.prog i{display:block;height:100%;width:62%;background:var(--gold)}
-.pills{display:flex;gap:8px;margin-top:16px}
-.pill{flex:1;text-align:center;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:8px 0;font-size:11px;letter-spacing:1.5px;cursor:pointer}
-.pill.on{border-color:var(--gold);background:var(--gold);color:#050505;font-weight:700}
-.sect{font-size:10.5px;letter-spacing:4px;color:var(--gold);margin:26px 0 10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
-.box{width:21px;height:21px;border-radius:6px;border:1.5px solid var(--gold);flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;color:#050505;font-size:13px;font-weight:900}
-.box.done{background:var(--gold)}
-.ct{font-size:14.5px;line-height:1.4}
-.cd{font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.45}
-.chip{margin-left:auto;flex:none;font-size:8.5px;letter-spacing:1.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
-.chip.done{border-color:var(--gold);color:var(--gold)}
-.chip.late{border-color:#8a4b2a;color:#D89A6A}
-.ghostbtn{display:block;width:100%;background:transparent;color:var(--gold);border:1px solid var(--gold);padding:13px 0;border-radius:999px;font-size:12px;letter-spacing:3px;margin-top:10px;text-align:center}
 .hidden{display:none}
 </style></head>
 <body>
   <div class="topbar"><div class="mono">BU</div><div class="wm">THE BARBERS<br>UNIVERSITY<small>MIAMI · EST. 2026</small></div></div>
 
-  <div id="loginView">
-    <div class="kicker">TEAM ACCESS</div>
-    <h1>WELCOME<br><b>BACK</b></h1>
-    <div class="tagline">The Harvard of Barbers.</div>
-    <div class="rule"></div>
+  <form id="loginView" onsubmit="return false">
     <label>USERNAME</label>
     <input type="text" placeholder="your username" autocomplete="username">
     <label>PASSWORD</label>
     <input type="password" placeholder="your password" autocomplete="current-password">
     <button class="goldbtn">LOG IN</button>
     <div class="switch">First time here? <a id="toSetup">Create your login</a></div>
-    <div class="foot">THE BARBERS UNIVERSITY — TEAM</div>
-  </div>
+  </form>
 
-  <div id="setupView" class="hidden">
-    <div class="kicker">FIRST TIME</div>
-    <h1>CREATE YOUR<br><b>LOGIN</b></h1>
-    <div class="tagline">Takes ten seconds.</div>
-    <div class="rule"></div>
+  <form id="setupView" class="hidden" onsubmit="return false">
     <label>1 · TAP YOUR NAME</label>
     <div class="names" id="names">
       <div class="name">Nicole</div><div class="name">Dario</div><div class="name">Juan</div><div class="name">Krystal</div>
@@ -77,35 +43,39 @@ input::placeholder{color:#6E695E}
     <label>3 · MAKE A PASSWORD</label>
     <input type="password" placeholder="your new password" autocomplete="new-password">
     <input type="password" placeholder="type it again" autocomplete="new-password" style="margin-top:9px">
-    <button class="goldbtn">CREATE MY LOGIN</button>
+    <button class="goldbtn" id="createBtn" type="button">CREATE MY LOGIN</button>
     <div class="switch">Already have one? <a id="toLogin">Log in</a></div>
-    <div class="foot">THE BARBERS UNIVERSITY — TEAM</div>
+  </form>
+
+  <div id="waitingView" class="hidden" style="text-align:center;margin-top:44px">
+    <div style="width:64px;height:64px;border:1.5px solid var(--gold);border-radius:50%;color:var(--gold);font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto">✓</div>
+    <div style="font-size:24px;font-weight:200;letter-spacing:3px;margin-top:20px">YOU'RE <b style="font-weight:800">IN LINE</b></div>
+    <p style="color:var(--mut);font-size:14px;line-height:1.6;margin-top:12px">Your login is waiting for Nicole's approval.<br>Once she approves it, just log in like normal.</p>
+    <button class="goldbtn" id="backBtn" type="button" style="max-width:272px;margin-left:auto;margin-right:auto">BACK TO LOG IN</button>
   </div>
 
-  <hr class="divider">
-  <div class="kicker" style="margin-top:26px">AFTER LOGIN — EXAMPLE</div>
-  <div class="phead"><div class="avatar">D</div><div><div class="pname">DARIO</div><div class="psub">PINECREST · WEEK 1</div></div></div>
-  <div class="prog"><i></i></div>
-  <div class="pills" id="pills"><div class="pill on">WEEK 1</div><div class="pill">WEEK 2</div><div class="pill">WEEK 3</div><div class="pill">WEEK 4</div></div>
-  <div class="sect">THIS WEEK</div>
-  <div class="card"><div class="box done">✓</div><div><div class="ct">Wednesday shop check</div><div class="cd">Pinecrest · due before Wednesday · counts + photos</div></div><div class="chip done">DONE</div></div>
-  <div class="card"><div class="box"></div><div><div class="ct">Saturday Training Recap</div><div class="cd">Due Sat 7 PM · nailed it / shaky / next step</div></div><div class="chip">OPEN</div></div>
-  <div class="card"><div class="box"></div><div><div class="ct">Weekly training session</div><div class="cd">Checkout discipline · 2 barbers</div></div><div class="chip late">LATE</div></div>
-  <button class="goldbtn">OPEN SHOP CHECK-IN</button>
-  <div class="ghostbtn">REQUEST TRAINING</div>
-  <div class="foot">THE BARBERS UNIVERSITY — TEAM</div>
+  <hr style="border:none;border-top:1px solid var(--line);margin:46px 0 8px">
+  <div style="font-size:10.5px;letter-spacing:4px;color:var(--gold);margin:18px 0 10px">WHAT NICOLE SEES — NEW LOGIN REQUESTS</div>
+  <div id="reqCard" style="background:#0D0D0D;border:1px solid var(--line);border-radius:16px;padding:15px 16px">
+    <div style="font-size:15px">Dario <span style="color:var(--mut);font-size:12.5px">· Pinecrest</span></div>
+    <div style="font-size:12.5px;color:var(--mut);margin-top:3px">username: dario305 · created just now</div>
+    <div style="display:flex;gap:9px;margin-top:13px">
+      <button id="approveBtn" type="button" style="flex:1;background:var(--gold);color:#050505;border:none;padding:11px 0;border-radius:999px;font-size:11.5px;letter-spacing:2.5px;font-weight:700;cursor:pointer">APPROVE</button>
+      <button id="denyBtn" type="button" style="flex:1;background:transparent;color:var(--gold);border:1px solid var(--gold);padding:11px 0;border-radius:999px;font-size:11.5px;letter-spacing:2.5px;cursor:pointer">DENY</button>
+    </div>
+  </div>
 <script>
 var lv=document.getElementById('loginView'),sv=document.getElementById('setupView');
 document.getElementById('toSetup').onclick=function(){lv.classList.add('hidden');sv.classList.remove('hidden');window.scrollTo(0,0)};
 document.getElementById('toLogin').onclick=function(){sv.classList.add('hidden');lv.classList.remove('hidden');window.scrollTo(0,0)};
+var wv=document.getElementById('waitingView');
+document.getElementById('createBtn').onclick=function(){sv.classList.add('hidden');wv.classList.remove('hidden');window.scrollTo(0,0)};
+document.getElementById('backBtn').onclick=function(){wv.classList.add('hidden');lv.classList.remove('hidden');window.scrollTo(0,0)};
+document.getElementById('approveBtn').onclick=function(){document.getElementById('reqCard').innerHTML='<div style="font-size:15px">Dario <span style="color:var(--gold);font-size:12px;letter-spacing:2px">· APPROVED ✓</span></div><div style="font-size:12.5px;color:var(--mut);margin-top:3px">dario305 can log in now.</div>'};
+document.getElementById('denyBtn').onclick=function(){document.getElementById('reqCard').innerHTML='<div style="font-size:15px">Dario <span style="color:#D89A6A;font-size:12px;letter-spacing:2px">· DENIED</span></div><div style="font-size:12.5px;color:var(--mut);margin-top:3px">The request is deleted. He can create it again.</div>'};
 document.getElementById('names').addEventListener('click',function(e){
   var p=e.target.closest('.name'); if(!p) return;
   this.querySelectorAll('.name').forEach(function(x){x.classList.remove('on')});
-  p.classList.add('on');
-});
-document.getElementById('pills').addEventListener('click',function(e){
-  var p=e.target.closest('.pill'); if(!p) return;
-  this.querySelectorAll('.pill').forEach(function(x){x.classList.remove('on')});
   p.classList.add('on');
 });
 </script>
