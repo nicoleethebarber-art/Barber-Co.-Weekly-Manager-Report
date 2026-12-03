@@ -294,6 +294,12 @@ function doPost(e) {
     // 2d-septies) REPORT VIEWER — open one submission's full answers (dashboard).
     if (data.action === 'reportDetail') return handleReportDetail_(data, mgr, isAdmin);
 
+    // 2d-septies-bis) TEAM TASKS (TeamTasks.gs) — per-person task pages.
+    // Must run BEFORE the unknown-action guard below, or every Team Tasks
+    // action would be rejected as unknown. Returns null for other actions.
+    var ttResult = handleTeamTasks_(data, mgr, isAdmin);
+    if (ttResult) return ttResult;
+
     // 2d-octies) UNKNOWN-ACTION GUARD (added Dec 3, 2026) — any POST that
     // carries an action which was not routed above is NOT a report. The
     // legacy report form posts with no action field at all, so nothing with
