@@ -985,7 +985,7 @@
     (function next(i) {
       if (i >= candidates.length) return;
       var img = new Image();
-      img.onload = function () { var h = $("#brandHeader"); h.innerHTML = ""; img.alt = "Barber & Co. Miami"; h.appendChild(img); };
+      img.onload = function () { /* BU header stays — no logo swap (Dec 3, 2026). */ };
       img.onerror = function () { next(i + 1); };
       img.src = candidates[i];
     })(0);
@@ -1060,6 +1060,8 @@
     });
     document.addEventListener("keydown", function (e) {
       if ($("#gateCard").style.display === "none") return;
+      var pv = document.getElementById("pinView");
+      if (!pv || pv.style.display === "none") return;
       if (/^[0-9]$/.test(e.key)) press(e.key);
       else if (e.key === "Backspace") press("del");
       else if (e.key === "Enter") attempt();
@@ -1995,6 +1997,7 @@
       $("#dashRefresh").addEventListener("click", loadDash);
     }
     loadDash();
+    loadTeamUsers();
   }
 
   function dashRow(okFlag, label, detail, ref) {
@@ -3254,6 +3257,133 @@
       h += "</div>";
     });
     return h;
+  }
+
+
+  // =========================================================================
+  // USERNAME / PASSWORD GATE + TEAM LOGINS ADMIN (Dec 3, 2026)
+  // =========================================================================
+  function gateShow(view) {
+    ["loginView", "signupView", "waitingView", "pinView"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = (id === view) ? "" : "none";
+    });
+  }
+  function gatePost(payload) {
+    return fetch(ENDPOINT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); });
+  }
+  function gateErr(id, msg) {
+    var e = document.getElementById(id);
+    if (e) { e.textContent = msg || ""; e.style.display = msg ? "block" : "none"; }
+  }
+  (function initUserGate() {
+    var loginBtn = document.getElementById("loginBtn");
+    if (!loginBtn) return;
+    function doLogin() {
+      var u = String(document.getElementById("loginUser").value || "").trim();
+      var pw = document.getElementById("loginPass").value || "";
+      gateErr("loginError", "");
+      if (!u || !pw) { gateErr("loginError", "Enter your username and password."); return; }
+      loginBtn.disabled = true; loginBtn.textContent = "CHECKING…";
+      gatePost({ action: "userlogin", username: u, password: pw })
+        .then(function (d) {
+          loginBtn.disabled = false; loginBtn.textContent = "LOG IN";
+          if (d && d.status === "success" && d.token) {
+            session = { token: d.token, name: (d.manager || {}).name || "", location: (d.manager || {}).location || "", isAdmin: !!(d.manager || {}).isAdmin };
+            saveSession(session);
+            $("#gateCard").style.display = "none";
+            afterAuth();
+          } else if (d && d.error === "pending") {
+            gateShow("waitingView");
+          } else {
+            gateErr("loginError", "That username or password doesn't match. Try again.");
+          }
+        })
+        .catch(function () {
+          loginBtn.disabled = false; loginBtn.textContent = "LOG IN";
+          gateErr("loginError", "Couldn't reach the server. Check your connection and try again.");
+        });
+    }
+    loginBtn.addEventListener("click", doLogin);
+    document.getElementById("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+    document.getElementById("toSignup").addEventListener("click", function () { gateShow("signupView"); });
+    document.getElementById("toLogin").addEventListener("click", function () { gateShow("loginView"); });
+    document.getElementById("toPin").addEventListener("click", function () { gateShow("pinView"); });
+    document.getElementById("toLoginFromPin").addEventListener("click", function () { gateShow("loginView"); });
+    document.getElementById("waitBack").addEventListener("click", function () { gateShow("loginView"); });
+
+    var pickedPerson = "";
+    document.getElementById("signupNames").addEventListener("click", function (e) {
+      var b = e.target.closest(".name-chip"); if (!b) return;
+      pickedPerson = b.getAttribute("data-person");
+      this.querySelectorAll(".name-chip").forEach(function (c) { c.classList.toggle("on", c === b); });
+    });
+    var signupBtn = document.getElementById("signupBtn");
+    signupBtn.addEventListener("click", function () {
+      var u = String(document.getElementById("signupUser").value || "").trim();
+      var p1 = document.getElementById("signupPass").value || "";
+      var p2 = document.getElementById("signupPass2").value || "";
+      gateErr("signupError", "");
+      if (!pickedPerson) { gateErr("signupError", "Tap your name first."); return; }
+      if (u.length < 3) { gateErr("signupError", "Pick a username (at least 3 characters)."); return; }
+      if (p1.length < 6) { gateErr("signupError", "Password needs at least 6 characters."); return; }
+      if (p1 !== p2) { gateErr("signupError", "The two passwords don't match."); return; }
+      signupBtn.disabled = true; signupBtn.textContent = "CREATING…";
+      gatePost({ action: "signup", person: pickedPerson, username: u, password: p1 })
+        .then(function (d) {
+          signupBtn.disabled = false; signupBtn.textContent = "CREATE MY LOGIN";
+          if (d && d.ok) { gateShow("waitingView"); return; }
+          var map = {
+            name_taken: "That name already has a login. If it's yours, just log in — or ask Nicole to reset it.",
+            username_taken: "That username is taken — pick another one.",
+            short_password: "Password needs at least 6 characters.",
+            bad_person: "Tap your name first."
+          };
+          gateErr("signupError", map[d && d.error] || "Something went wrong. Try again.");
+        })
+        .catch(function () {
+          signupBtn.disabled = false; signupBtn.textContent = "CREATE MY LOGIN";
+          gateErr("signupError", "Couldn't reach the server. Check your connection and try again.");
+        });
+    });
+  })();
+
+  // Nicole's Team Logins box on the Admin Dashboard.
+  function loadTeamUsers() {
+    var box = document.getElementById("usersBox");
+    if (!box) return;
+    if (!session || !/^nicole\b/i.test(String(session.name || ""))) { box.innerHTML = ""; return; }
+    gatePost({ action: "ttusers_list", token: session.token })
+      .then(function (d) {
+        if (!d || !d.ok || !Array.isArray(d.users)) { box.innerHTML = ""; return; }
+        var pend = d.users.filter(function (x) { return x.status === "pending"; });
+        var appr = d.users.filter(function (x) { return x.status !== "pending"; });
+        var h = '<div style="font-size:10.5px;letter-spacing:4px;color:var(--gold);margin:22px 0 6px">TEAM LOGINS</div>';
+        if (!d.users.length) h += '<p style="color:var(--muted);font-size:13px">No logins yet. When someone creates one, it shows up here for your approval.</p>';
+        pend.forEach(function (x) {
+          h += '<div class="urow"><div style="flex:1"><b>' + escapeHtml(x.person) + '</b> <span style="color:var(--muted);font-size:12.5px">· ' + escapeHtml(x.username) + ' · waiting for approval</span></div>' +
+            '<button type="button" class="ubtn" data-uact="approve" data-person="' + escapeHtml(x.person) + '">APPROVE</button>' +
+            '<button type="button" class="ubtn ghost" data-uact="deny" data-person="' + escapeHtml(x.person) + '">DENY</button></div>';
+        });
+        appr.forEach(function (x) {
+          h += '<div class="urow"><div style="flex:1"><b>' + escapeHtml(x.person) + '</b> <span style="color:var(--muted);font-size:12.5px">· ' + escapeHtml(x.username) + ' · approved</span></div>' +
+            '<button type="button" class="ubtn ghost" data-uact="delete" data-person="' + escapeHtml(x.person) + '">REMOVE</button></div>';
+        });
+        box.innerHTML = h;
+        box.querySelectorAll("[data-uact]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var act = { approve: "ttusers_approve", deny: "ttusers_deny", delete: "ttusers_delete" }[b.getAttribute("data-uact")];
+            b.disabled = true;
+            gatePost({ action: act, token: session.token, person: b.getAttribute("data-person") })
+              .then(loadTeamUsers).catch(loadTeamUsers);
+          });
+        });
+      })
+      .catch(function () { box.innerHTML = ""; });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
