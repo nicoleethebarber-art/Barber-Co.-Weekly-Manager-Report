@@ -45,6 +45,8 @@ h2{font-size:24px;margin-bottom:6px}
   <button class="card" data-go="v-growth"><div class="t">Weekly Growth Plan</div><div class="d">Your 1-on-1s and the one number for each barber.</div><span class="chip">THIS WEEK</span></button>
   <button class="card" data-go="v-learn"><div class="t">Learning — Week 1</div><div class="d">The Shape of a Good Meeting. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip due">DUE TUESDAY</span></button>
   <button class="card" data-go="v-learn2"><div class="t">Learning — Week 2</div><div class="d">Building the Bulletin. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip">COMING NEXT</span></button>
+  <button class="card" data-go="v-learn3"><div class="t">Learning — Week 3</div><div class="d">Running the Meeting. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip">COMING NEXT</span></button>
+  <button class="card" data-go="v-learn4"><div class="t">Learning — Week 4</div><div class="d">Follow-Through. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip">COMING NEXT</span></button>
 </div>
 
 <div class="view" id="v-check">
@@ -107,6 +109,43 @@ h2{font-size:24px;margin-bottom:6px}
   <button class="bigbtn" data-grade="quiz2">CHECK MY ANSWERS</button>
   <div class="result" id="result-quiz2"></div>
 </div>
+
+<div class="view" id="v-learn3">
+  <button class="back" data-go="v-home">&larr; ALL TASKS</button>
+  <div class="k">LEARNING · WEEK 3 · DUE TUESDAY</div><h2>Running the Meeting</h2>
+  <div class="lesson">
+    <p>The meeting is set, the food is ordered, your topics are picked. Here's how the night runs:</p>
+    <ul>
+      <li><b>Eat first.</b> The first minutes are family — plates down, people settle. Business starts when the food does its job.</li>
+      <li><b>Open with wins, then the check.</b> Best numbers, a great review, somebody who leveled up. Then last month's practice: who did theirs?</li>
+      <li><b>One topic at a time.</b> Teach it, don't lecture it — ask the group <i>“how do we handle this?”</i> first, then land the standard.</li>
+      <li><b>Park the side stuff.</b> Schedule fights, personal issues, one person's problem — <i>“that's a one-on-one, after.”</i> The clock is short and the food gets cold.</li>
+      <li><b>End out loud.</b> Before anyone leaves, say the recap: the topics, and who practices what. If it isn't said out loud, it didn't land.</li>
+    </ul>
+  </div>
+  <div class="quizbox" id="quiz3"></div>
+  <button class="bigbtn" data-grade="quiz3">CHECK MY ANSWERS</button>
+  <div class="result" id="result-quiz3"></div>
+</div>
+
+<div class="view" id="v-learn4">
+  <button class="back" data-go="v-home">&larr; ALL TASKS</button>
+  <div class="k">LEARNING · WEEK 4 · DUE TUESDAY</div><h2>Follow-Through</h2>
+  <div class="lesson">
+    <p>The meeting isn't over when the meeting ends. What you do in the weeks after is what makes the next one work:</p>
+    <ul>
+      <li><b>Write the recap the same night.</b> Topics covered + who practices what. If it isn't written, it's forgotten by Friday.</li>
+      <li><b>Catch them doing it right.</b> When you see a barber use what he practiced, say so on the spot. What gets noticed gets repeated.</li>
+      <li><b>Not practicing? Ask before you judge.</b> A private one-on-one, early — maybe he didn't understand it, maybe something's in the way. Asking first fixes more than accusing.</li>
+      <li><b>Check the pattern mid-month.</b> Glance at the numbers: is last month's topic moving? Note what you see on the <b>new</b> bulletin.</li>
+      <li><b>Didn't land? It goes back.</b> A topic that didn't stick goes back on the bulletin — next month you teach it a different way. Nothing dies, it just comes back around.</li>
+    </ul>
+    <p style="margin-top:16px">That's the whole circle: <b>bulletin → meeting → practice → check.</b> Run the circle every month and the shop runs itself a little more each time.</p>
+  </div>
+  <div class="quizbox" id="quiz4"></div>
+  <button class="bigbtn" data-grade="quiz4">CHECK MY ANSWERS</button>
+  <div class="result" id="result-quiz4"></div>
+</div>
 </div>
 <script>
 document.querySelectorAll('[data-go]').forEach(function(b){
@@ -128,7 +167,21 @@ quiz2: [
   {q:'A barber\u2019s product sales are low ONE week. You\u2026', opts:['Confront him right away','Note it and watch \u2014 low two or three weeks in a row is the pattern that becomes a topic','Ignore numbers completely','Put it on the group chat'], a:1},
   {q:'Which bulletin line is written the right way?', opts:['\u201cJavier doesn\u2019t try anymore\u201d','\u201cTue 12th \u2014 Javier, 0 products, 3rd week in a row\u201d','\u201cJavier was bad again\u201d','\u201cProducts?? Javier??\u201d'], a:1},
   {q:'A client waits 15 minutes because a station wasn\u2019t ready. When does it go on the bulletin?', opts:['At the end of the month, if you remember it','Never \u2014 it\u2019s too small','The same day, one line, with the date','Only if the client complains'], a:2},
-  {q:'Meeting week arrives. Your agenda comes from\u2026', opts:['Whatever you can think of that morning','The top 2 or 3 patterns on your bulletin','The owner\u2019s last text message','Last month\u2019s agenda, repeated'], a:1}
+  {q:'Meeting week arrives. Your agenda comes from\u2026', opts:['Whatever you can think of that morning','The top 2 or 3 patterns on your bulletin','The owner\u2019s last text message','Last month\u2019s agenda, repeated'], a:1},
+quiz3: [
+  {q:'Everybody sits down. What happens first?', opts:['You open with the biggest problem','You eat \u2014 family first, business when people have settled','You read the shop rules out loud','You go straight to the worst number'], a:1},
+  {q:'After the food, the meeting opens with\u2026', opts:['New rules from the owner','The schedule for next month','Wins \u2014 then checking last month\u2019s practice','Complaints from clients'], a:2},
+  {q:'Two barbers start arguing about the schedule mid-topic. You\u2026', opts:['Let them finish \u2014 it\u2019s healthy','Pick a side','Park it: \u201cthat\u2019s a one-on-one, after\u201d \u2014 and return to the topic','End the meeting early'], a:2},
+  {q:'Teaching a topic, the best move is\u2026', opts:['Lecture the whole time so nothing is missed','Ask the group how they handle it first, then land the standard','Read your bulletin out loud, word for word','Skip teaching \u2014 just assign tasks'], a:1},
+  {q:'The meeting is over when\u2026', opts:['The food is gone','People stop talking','You\u2019ve said the recap out loud \u2014 topics, and who practices what','The shop reopens'], a:2}
+],
+quiz4: [
+  {q:'The meeting just ended. That same night, you\u2026', opts:['Relax \u2014 it went fine','Write the recap: topics covered + who practices what','Text the owner a complaint','Start next month\u2019s bulletin from scratch'], a:1},
+  {q:'You see a barber doing exactly what he practiced. You\u2026', opts:['Say nothing \u2014 it\u2019s his job','Wait for the next meeting to mention it','Say so on the spot \u2014 what gets noticed gets repeated','Tell the other barbers to copy him'], a:2},
+  {q:'A barber isn\u2019t practicing his thing. Your first move?', opts:['Call him out at the next meeting','A private one-on-one, early \u2014 ask why before you judge','Give up on the topic','Report him to the owner the same day'], a:1},
+  {q:'Mid-month, what do you do with last month\u2019s topic?', opts:['Forget it \u2014 new month, new topics','Check the numbers: is the pattern moving? Note it on the new bulletin','Re-teach it at the chair every day','Wait for the owner to ask'], a:1},
+  {q:'A topic clearly didn\u2019t land. It\u2026', opts:['Dies \u2014 you tried','Goes back on the bulletin, to teach next month a different way','Becomes a rule posted on the wall','Gets blamed on the barber'], a:1}
+]
 ]};
 function buildQuiz(id){
   var box = document.getElementById(id); if (!box) return;
@@ -146,7 +199,7 @@ function buildQuiz(id){
     box.appendChild(q);
   });
 }
-buildQuiz('quiz1'); buildQuiz('quiz2');
+buildQuiz('quiz1'); buildQuiz('quiz2'); buildQuiz('quiz3'); buildQuiz('quiz4');
 document.querySelectorAll('[data-grade]').forEach(function(btn){
   btn.addEventListener('click', function(){
     var id = btn.dataset.grade, box = document.getElementById(id), QS = QUIZZES[id];
