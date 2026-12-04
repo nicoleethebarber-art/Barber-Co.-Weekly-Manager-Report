@@ -107,6 +107,13 @@ textarea,input[type=text]{width:100%;background:#111109;border:1px solid var(--l
   <div class="circle"><b>bulletin</b> → <b>meeting</b> → <b>practice</b> → <b>check</b></div>
   <div id="tiles"></div>
   <p class="note" id="locknote" style="display:none">Pass the week before this one first.</p>
+  <div class="practice" style="margin-top:22px">
+    <h3>What do you want to learn next?</h3>
+    <div class="pd">Tell Nicole what you want to learn after this course — a skill, a situation, anything. She reads every one.</div>
+    <textarea id="want-text" rows="2" placeholder="I want to learn…"></textarea>
+    <button class="bigbtn" id="want-send" style="margin-top:12px">SEND TO NICOLE</button>
+    <div class="feedback" id="want-fb"></div>
+  </div>
 </div>
 
 <div class="view" id="v-week"></div>
@@ -589,6 +596,18 @@ function renderComplete(){
   v.innerHTML = html;
   document.getElementById('c-map').addEventListener('click', function(){ renderMap(); show('v-map'); });
 }
+document.getElementById('want-send').addEventListener('click', function(){
+  var t = (document.getElementById('want-text').value || '').trim();
+  var fb = document.getElementById('want-fb');
+  fb.className = 'feedback on good';
+  if (!t) { fb.textContent = 'Write a line first — what do you want to learn?'; return; }
+  var wants = [];
+  try { wants = JSON.parse(localStorage.getItem('bu_learn_wants') || '[]'); } catch(e) {}
+  wants.push({ text: t, at: new Date().toISOString() });
+  try { localStorage.setItem('bu_learn_wants', JSON.stringify(wants)); } catch(e) {}
+  document.getElementById('want-text').value = '';
+  fb.textContent = 'Sent. Nicole will see it on her page.';
+});
 renderMap();
 </script>
 </body></html>
