@@ -1998,6 +1998,7 @@
     }
     loadDash();
     loadTeamUsers();
+    loadLearnBox();
   }
 
   function dashRow(okFlag, label, detail, ref) {
@@ -2412,6 +2413,7 @@
   }
 
   var ttView = null;        // nicole | dario | juan | krystal | barbers | none
+  var ttMode = "tasks";       // menu | tasks | learn (per-person post-login menu, Dec 4, 2026)
   var ttWeek = 1;           // selected Week 1–4 tab
   var ttFlash = "";         // one-time confirmation line shown after a save
   var ttServer = null;      // backend data (null until a successful read)
@@ -2584,6 +2586,7 @@
     $("#teamCard").style.display = "";
     if (!showTeam.__init) {
       showTeam.__init = true;
+      if (typeof LN !== "undefined" && LN.setExit) LN.setExit(function () { ttMode = "menu"; ttRender(); });
       $("#ttBack").addEventListener("click", showChooser);
       $("#ttBody").addEventListener("input", function () { ttFormDirty = true; });
     }
@@ -2591,6 +2594,7 @@
     if (!ttView) {
       ttView = role === "admin" ? "nicole" : role === "other" ? "none" : role;
       ttWeek = ttCurrentTab();
+      ttMode = role === "admin" ? "tasks" : "menu";
     }
     ttFormDirty = false;
     ttRender();
@@ -2598,11 +2602,46 @@
     $("#teamCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  // Post-login menu (Dec 4, 2026 — Nicole): after ANY sign-in (username +
+  // password or PIN), a person lands on their own menu of big pick-cards;
+  // each pick opens on its own page. Duties stay separate per person.
+  function ttRenderMenu(person) {
+    var NAMES = { dario: ["Dario", "Pinecrest"], juan: ["Juan", "Edgewater"], krystal: ["Krystal", "Reading check-in"] };
+    var ITEMS = {
+      dario: [["checkin", "Pinecrest Check-In", "The shop check, pre-set to Pinecrest."], ["tasks", "My Tasks + Training Recap", "Your duties, week by week."], ["learn", "Learning", "Your courses — one lesson a week."]],
+      juan: [["checkin", "Tuesday Check-In", "The shop check, pre-set to Edgewater."], ["tasks", "Weekly Growth Plan + My Tasks", "Your duties and your 1-on-1s, week by week."], ["learn", "Learning", "Your courses — one lesson a week."]],
+      krystal: [["tasks", "Reading Check-In", "Your weekly reading check-in."], ["learn", "Learning", "Your courses — one lesson a week."]]
+    };
+    var meta = NAMES[person];
+    var h = '<div class="tt-person-head"><div class="tt-avatar">' + meta[0].charAt(0) + '</div><div><h2>' + meta[0] + '</h2><div class="sub">' + meta[1] + "</div></div></div>";
+    ITEMS[person].forEach(function (it) {
+      h += '<button type="button" class="tt-menucard" data-menu="' + it[0] + '"><span class="tt-menucard-t">' + it[1] + '</span><span class="tt-menucard-d">' + it[2] + "</span></button>";
+    });
+    return h;
+  }
+  function ttBindMenu(body) {
+    $$("[data-menu]", body).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var go = b.getAttribute("data-menu");
+        if (go === "checkin") { showLoc(ttView === "juan" ? "Miami / Edgewater" : "Pinecrest"); return; }
+        ttMode = go; ttFormDirty = false; ttRender();
+      });
+    });
+  }
+
   function ttRender() {
     var body = $("#ttBody");
     var role = ttMyRole();
     var h = "";
     if (ttFlash) { h += '<div class="tt-flash">' + escapeHtml(ttFlash) + "</div>"; ttFlash = ""; }
+
+    // Post-login menu + Learning (Dec 4, 2026): a person's OWN page opens on
+    // their menu (check-in / tasks / learning), never straight into a form.
+    var TT_MENU_NAMES = { dario: "Dario", juan: "Juan", krystal: "Krystal" };
+    if (role === ttView && TT_MENU_NAMES[ttView]) {
+      if (ttMode === "menu") { body.innerHTML = h + ttRenderMenu(ttView); ttBindMenu(body); return; }
+      if (ttMode === "learn") { body.innerHTML = '<div id="lnRoot"></div>'; LN.renderInto($("#lnRoot", body), ttView, TT_MENU_NAMES[ttView]); return; }
+    }
 
     // Person switcher: admin sees everyone; Dario/Juan also get the Barbers view.
     var views = null;
@@ -2631,6 +2670,9 @@
     else if (ttView === "krystal") content = ttRenderKrystal(ttWeek);
     else if (ttView === "barbers") content = ttRenderBarbers();
     else content = '<div class="group"><h3>Team Tasks</h3><p class="hint">No team tasks on your page yet. If that looks wrong, let Nicole know.</p></div>';
+    if (role === ttView && (ttView === "dario" || ttView === "juan" || ttView === "krystal") && ttMode === "tasks") {
+      content = '<button type="button" id="ttMenuBack" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13.5px;letter-spacing:1px;margin-bottom:10px;padding:0">&larr; BACK TO MY MENU</button>' + content;
+    }
 
     // Mockup person header + week progress (Dec 3, 2026): gold initial
     // avatar, "Name — Week N", shop underneath, gold progress bar counted
@@ -2677,6 +2719,7 @@
     link = $("#ttDutyPinecrest", body); if (link) link.addEventListener("click", function () { showLoc("Pinecrest"); });
     link = $("#ttDutyEdgewater", body); if (link) link.addEventListener("click", function () { showLoc("Miami / Edgewater"); });
     link = $("#ttGoBarbers", body); if (link) link.addEventListener("click", function () { ttView = "barbers"; ttRender(); });
+    link = $("#ttMenuBack", body); if (link) link.addEventListener("click", function () { ttMode = "menu"; ttRender(); });
     var rb = $("#ttRecapSubmit", body); if (rb) rb.addEventListener("click", ttSubmitRecap);
     var gb = $("#ttGrowthSubmit", body); if (gb) gb.addEventListener("click", ttSubmitGrowth);
     var kb = $("#ttReadSubmit", body); if (kb) kb.addEventListener("click", ttSubmitReading);
@@ -3261,6 +3304,735 @@
 
 
   // =========================================================================
+  // LEARNING (added Dec 4, 2026 — The Barbers University courses)
+  // -------------------------------------------------------------------------
+  // Post-login menu destination for every person (Dario / Juan / Krystal):
+  // courses with tap-to-open lesson cards, a hands-on practice, and a timed
+  // 5-question quiz (pass = 4 of 5). Progress saves per person — local
+  // mirror + the Learn.gs backend (actions learnsave / learnwant /
+  // learnread) — and Nicole's admin page shows everyone's progress and
+  // learn-next lines (loadLearnBox, by the Team Logins box).
+  // BRANDING RULE (Nicole, Dec 4, 2026): learning is GENERIC teaching under
+  // The Barbers University — no shop name anywhere in these pages.
+  // =========================================================================
+  var LN = (function () {
+    var R = null;              // module root element (#lnRoot)
+    var PERSON = "";           // slug: juan | dario | krystal
+    var DISPLAY = "";          // display name for the header
+    var STORE = { c: {}, wants: [] };
+    var CUR = null;            // current course
+    var curWeek = null;
+    var READ = {}, PRAC = {};
+    var Q = null;
+    var onExit = function () {};
+
+    var COURSES = [
+      { id: "meetings", no: 1, title: "How to Conduct a Meeting",
+        tag: '<div class="circle"><b>bulletin</b> → <b>meeting</b> → <b>practice</b> → <b>check</b></div>',
+        close: "Run the circle every month and the shop runs itself a little more each time.",
+        weeks: [
+{ n:1, title:"The Shape of a Good Meeting",
+  intro:"Our meeting is monthly, and it runs like family, not corporate. Here’s the rhythm:",
+  cards:[
+   ["Announce it early","the meeting update goes out the 4th week, so everybody plans it in their calendars."],
+   ["Block the time","the last 30 minutes before closing are blocked, so the meeting can start."],
+   ["Order the food","we eat together. Family style."],
+   ["Build your talk list from the numbers","who’s not upselling, whose services are low. That tells you what the meeting needs to teach."],
+   ["Keep a bulletin all month","every error, every small thing, written down as it happens. By meeting day, your agenda is already built."],
+   ["See it work:","your bulletin says “Manny — 2 upsells all month.” That becomes a meeting topic: how we offer a product at the chair. The number found the topic — nobody got called out."],
+   ["Teach the topic, never the person.","In the group, you teach the skill. If one barber needs a correction, that’s a one-on-one — after the meeting. That’s how it stays family."],
+   ["Close the loop.","Everybody leaves with one thing to practice. And the next meeting opens by checking last month’s practice — before anything new."]
+  ],
+  quiz:[
+   {q:"When does the meeting update go out?",opts:["The day before the meeting","The 4th week of the month","The morning of the meeting","It doesn’t — people just show up"],a:1,why:"The meeting update goes out the 4th week, so everybody plans it in their calendars.",reopen:["Announce it early"]},
+   {q:"What goes on the bulletin?",opts:["Only the schedule","Small things and errors, written down as they happen all month","Client complaints only","Inventory counts"],a:1,why:"Every error, every small thing, written down as it happens.",reopen:["Keep a bulletin all month"]},
+   {q:"Manny had 2 upsells all month. In the meeting, you…",opts:["Call him out so he learns","Skip it — it’s awkward","Teach the whole group how to offer a product at the chair — his talk is one-on-one, after","Take upsells off his station"],a:2,why:"Teach the topic, never the person. The number found the topic — nobody got called out.",reopen:["See it work:","Teach the topic, never the person."]},
+   {q:"What does everybody leave the meeting with?",opts:["A warning","One thing to practice before the next meeting","A new schedule","Nothing — the food was the point"],a:1,why:"Everybody leaves with one thing to practice.",reopen:["Close the loop."]},
+   {q:"How does the NEXT meeting open?",opts:["With brand-new topics","By checking what everybody practiced from last month","With the food order","It doesn’t matter, meetings are separate"],a:1,why:"The next meeting opens by checking last month’s practice — before anything new.",reopen:["Close the loop."]}
+  ],
+  recap:["The meeting is monthly, and it runs like family, not corporate.","Keep a bulletin all month, and build the talk list from the numbers.","Teach the topic in the group. If one barber needs a correction, that’s one-on-one after the meeting.","Everybody leaves with one thing to practice. The next meeting checks that first, before anything new."],
+  lineLabel:"Your meeting topic"
+},
+{ n:2, title:"Building the Bulletin",
+  intro:"Week 1 gave you the rhythm. This is the habit that makes it work: the bulletin is built all month — never the night before. It has two sources:",
+  cards:[
+   ["The numbers.","Every week, glance at each barber: products sold, services, rebooks, average ticket. Low once is a bad week. Low two or three weeks in a row is a pattern — and a pattern is a meeting topic."],
+   ["What you see.","A late open. A station left dirty. A client who waited. Write it down the same day — memory lies by Friday, the bulletin doesn’t."],
+   ["Write facts, not feelings.","“Tue 12th — Javier, 0 products, 3rd week in a row” is a fact, and it becomes a topic. “Javier doesn’t try” is a feeling, and it becomes a fight."],
+   ["The bulletin is private.","It’s your prep, not a wall of shame. Names live in your notes — the meeting gets the topic, never the person."],
+   ["Five minutes a week.","Same time every week: check the numbers, add your lines. When meeting week comes, your agenda is already there — you just pick the top 2 or 3 patterns."]
+  ],
+  quiz:[
+   {q:"When is the bulletin built?",opts:["The night before the meeting","All month, as things happen","Only when something goes wrong","At the meeting itself"],a:1,why:"The bulletin is built all month — never the night before.",reopen:["the intro","Five minutes a week."]},
+   {q:"A barber’s product sales are low ONE week. You…",opts:["Confront him right away","Note it and watch — low two or three weeks in a row is the pattern that becomes a topic","Ignore numbers completely","Put it on the group chat"],a:1,why:"Low once is a bad week. Low two or three weeks in a row is a pattern — and a pattern is a meeting topic.",reopen:["The numbers."]},
+   {q:"Which bulletin line is written the right way?",opts:["“Javier doesn’t try anymore”","“Tue 12th — Javier, 0 products, 3rd week in a row”","“Javier was bad again”","“Products?? Javier??”"],a:1,why:"Write facts, not feelings. A fact becomes a topic. A feeling becomes a fight.",reopen:["Write facts, not feelings."]},
+   {q:"A client waits 15 minutes because a station wasn’t ready. When does it go on the bulletin?",opts:["At the end of the month, if you remember it","Never — it’s too small","The same day, one line, with the date","Only if the client complains"],a:2,why:"Write it down the same day — memory lies by Friday, the bulletin doesn’t.",reopen:["What you see."]},
+   {q:"Meeting week arrives. Your agenda comes from…",opts:["Whatever you can think of that morning","The top 2 or 3 patterns on your bulletin","The owner’s last text message","Last month’s agenda, repeated"],a:1,why:"Five minutes a week, same time every week. When meeting week comes, your agenda is already there — you just pick the top 2 or 3 patterns.",reopen:["Five minutes a week."]}
+  ],
+  recap:["The bulletin is built all month, never the night before.","Write facts, not feelings, the same day they happen.","The bulletin is private. The meeting gets the topic, never the person.","Five minutes a week, and by meeting week your agenda is already there."],
+  lineLabel:null
+},
+{ n:3, title:"Running the Meeting",
+  intro:"The meeting is set, the food is ordered, your topics are picked. Here’s how the night runs:",
+  cards:[
+   ["Eat first.","The first minutes are family — plates down, people settle. Business starts when the food does its job."],
+   ["Open with wins, then the check.","Best numbers, a great review, somebody who leveled up. Then last month’s practice: who did theirs?"],
+   ["One topic at a time.","Teach it, don’t lecture it — ask the group “how do we handle this?” first, then land the standard."],
+   ["Park the side stuff.","Schedule fights, personal issues, one person’s problem — “that’s a one-on-one, after.” The clock is short and the food gets cold."],
+   ["End out loud.","Before anyone leaves, say the recap: the topics, and who practices what. If it isn’t said out loud, it didn’t land."]
+  ],
+  quiz:[
+   {q:"Everybody sits down. What happens first?",opts:["You open with the biggest problem","You eat — family first, business when people have settled","You read the shop rules out loud","You go straight to the worst number"],a:1,why:"Family first. Once people have settled, business starts when the food does its job.",reopen:["Eat first."]},
+   {q:"After the food, the meeting opens with…",opts:["New rules from the owner","The schedule for next month","Wins — then checking last month’s practice","Complaints from clients"],a:2,why:"Open with wins, then the check. Then last month’s practice: who did theirs?",reopen:["Open with wins, then the check."]},
+   {q:"Two barbers start arguing about the schedule mid-topic. You…",opts:["Let them finish — it’s healthy","Pick a side","Park it: “that’s a one-on-one, after” — and return to the topic","End the meeting early"],a:2,why:"Park the side stuff. The clock is short and the food gets cold.",reopen:["Park the side stuff."]},
+   {q:"Teaching a topic, the best move is…",opts:["Lecture the whole time so nothing is missed","Ask the group how they handle it first, then land the standard","Read your bulletin out loud, word for word","Skip teaching — just assign tasks"],a:1,why:"Teach it, don’t lecture it — ask the group “how do we handle this?” first, then land the standard.",reopen:["One topic at a time."]},
+   {q:"The meeting is over when…",opts:["The food is gone","People stop talking","You’ve said the recap out loud — topics, and who practices what","The shop reopens"],a:2,why:"Before anyone leaves, say the recap out loud. If it isn’t said out loud, it didn’t land.",reopen:["End out loud."]}
+  ],
+  recap:["Eat first. The first minutes are family. Business starts when the food does its job.","Open with wins, then last month’s practice.","One topic at a time — ask the group first, then land the standard.","Park the side stuff for a one-on-one after. End by saying the recap out loud."],
+  lineLabel:null
+},
+{ n:4, title:"Follow-Through",
+  intro:"The meeting isn’t over when the meeting ends. What you do in the weeks after is what makes the next one work:",
+  cards:[
+   ["Write the recap the same night.","Topics covered + who practices what. If it isn’t written, it’s forgotten by Friday."],
+   ["Catch them doing it right.","When you see a barber use what he practiced, say so on the spot. What gets noticed gets repeated."],
+   ["Not practicing? Ask before you judge.","A private one-on-one, early — maybe he didn’t understand it, maybe something’s in the way. Asking first fixes more than accusing."],
+   ["Check the pattern mid-month.","Glance at the numbers: is last month’s topic moving? Note what you see on the new bulletin."],
+   ["Didn’t land? It goes back.","A topic that didn’t stick goes back on the bulletin — next month you teach it a different way. Nothing dies, it just comes back around."]
+  ],
+  afterCards:"That’s the whole circle: bulletin → meeting → practice → check. Run the circle every month and the shop runs itself a little more each time.",
+  quiz:[
+   {q:"The meeting just ended. That same night, you…",opts:["Relax — it went fine","Write the recap: topics covered + who practices what","Text the owner a complaint","Start next month’s bulletin from scratch"],a:1,why:"Write the recap the same night. If it isn’t written, it’s forgotten by Friday.",reopen:["Write the recap the same night."]},
+   {q:"You see a barber doing exactly what he practiced. You…",opts:["Say nothing — it’s his job","Wait for the next meeting to mention it","Say so on the spot — what gets noticed gets repeated","Tell the other barbers to copy him"],a:2,why:"Catch them doing it right. Say so on the spot. What gets noticed gets repeated.",reopen:["Catch them doing it right."]},
+   {q:"A barber isn’t practicing his thing. Your first move?",opts:["Call him out at the next meeting","A private one-on-one, early — ask why before you judge","Give up on the topic","Report him to the owner the same day"],a:1,why:"Ask before you judge. A private one-on-one, early. Asking first fixes more than accusing.",reopen:["Not practicing? Ask before you judge."]},
+   {q:"Mid-month, what do you do with last month’s topic?",opts:["Forget it — new month, new topics","Check the numbers: is the pattern moving? Note it on the new bulletin","Re-teach it at the chair every day","Wait for the owner to ask"],a:1,why:"Check the pattern mid-month. Glance at the numbers: is last month’s topic moving? Note what you see on the new bulletin.",reopen:["Check the pattern mid-month."]},
+   {q:"A topic clearly didn’t land. It…",opts:["Dies — you tried","Goes back on the bulletin, to teach next month a different way","Becomes a rule posted on the wall","Gets blamed on the barber"],a:1,why:"It goes back on the bulletin — next month you teach it a different way. Nothing dies, it just comes back around.",reopen:["Didn’t land? It goes back."]}
+  ],
+  recap:["Write the recap the same night: topics covered + who practices what.","Catch them doing it right, on the spot.","If someone isn’t practicing, ask first, one-on-one.","Check the pattern mid-month. If a topic didn’t land, it goes back on the bulletin.","That’s the whole circle: bulletin → meeting → practice → check."],
+  lineLabel:"Your recap"
+}] },
+      { id: "pay", no: 2, title: "How Barber Pay Works",
+        tag: '<div class="circle"><b>tier</b> → <b>fee</b> → <b>summary</b> → <b>trust</b></div>',
+        close: "A barber who understands his pay trusts the shop.",
+        weeks: [
+{ n:1, title:"How a Barber Gets Paid",
+  intro:"A barber who understands his pay trusts the shop. Your job is to explain it, not to decide it.",
+  cards:[
+   ["The tier is the deal","Every barber has a commission tier: 60% for Juan, Krystal, and Mike; 55% for Agustin and Javier; 50% for Lester, Manny, Manuel, William, Jp, Cristian, and LaDon. Nicole and Dario are 70% at the Studio and 50% at Pinecrest."],
+   ["Commission is on services","A barber’s commission is his tier percentage of the service price. Products pay 9%."],
+   ["Tips are theirs","A barber keeps 100% of his own tips. Hostesses are hourly and do not get tips."],
+   ["The pay week is Monday to Sunday","The week he works is the week he gets paid for."],
+   ["Never promise a change","Tiers, rates, and prices are Nicole’s call. You answer pay questions. You never promise a raise, a new tier, or a different split."]
+  ],
+  quiz:[
+   {q:"Agustin’s commission tier is…",opts:["50%","55%","60%","70%"],a:1,why:"55% for Agustin and Javier.",reopen:["The tier is the deal"]},
+   {q:"A barber sells a product. He gets…",opts:["50%","9%","60%","Nothing"],a:1,why:"Products pay 9%.",reopen:["Commission is on services"]},
+   {q:"A client leaves a $20 tip. Who keeps it?",opts:["The shop splits it","The barber keeps all $20","The hostess","It goes to the next barber"],a:1,why:"A barber keeps 100% of his own tips.",reopen:["Tips are theirs"]},
+   {q:"A barber asks you for a raise. You…",opts:["Promise him a new tier","Tell him you’ll think about it and decide","Explain the tier and flag it to Nicole — you don’t decide it","Tell him no"],a:2,why:"Tiers are Nicole’s call. You answer. You never promise a change.",reopen:["Never promise a change"]},
+   {q:"The pay week runs…",opts:["Monday to Sunday","Sunday to Saturday","The 1st to the 15th","Whenever the shop feels like it"],a:0,why:"The pay week is Monday to Sunday.",reopen:["The pay week is Monday to Sunday"]}
+  ],
+  recap:["The tier is the deal: 60%, 55%, or 50% — plus 9% on products.","Tips are theirs, all of them. Hostesses are hourly.","The pay week is Monday to Sunday.","You answer pay questions. You never promise a change."],
+  lineLabel:null
+},
+{ n:2, title:"The Card Fee",
+  intro:"When a client pays by card, the card company takes a fee. Every barber will ask about it one day. Here’s the honest answer.",
+  cards:[
+   ["What the card fee is","A card payment is not the full price in the shop’s pocket — a fee comes out of every card transaction first. Our rate is 2.2% + $0.20 on every card payment — in person, online, or tap to pay. It’s in the contract."],
+   ["The split","The shop and the barber split the card fees evenly — half and half — and the fees come out before the commission is split, never after. Added up across a week of different cards, the total runs about 2.3% to 3.6% of sales: on $1,000 in card services that’s $23 to $36 in fees, so the barber’s half is $11.50 to $18. Learn it cold. If a barber asks, that is the answer."],
+   ["Cash has no card fee","A cash payment carries no card fee — the split only shows on card payments."],
+   ["Ring it right or the math breaks","Every service is charged in Squire the same day, before the client leaves. If a sale isn’t rung, the fee math — and the barber’s pay — is wrong."],
+   ["Don’t guess the number","If a barber asks and you don’t know, say so and check the doc. Never invent a percentage."]
+  ],
+  quiz:[
+   {q:"Our card rate is…",opts:["2.2% + $0.20 a transaction, and the shop and the barber split the fees evenly","A flat 5% the barber pays alone","Whatever the front desk decides","Nothing — card and cash cost the same"],a:0,why:"The contract rate is 2.2% + $0.20 on every card payment, the fees are split evenly, and they come out before the commission split.",reopen:["What the card fee is","The split"]},
+   {q:"A client pays cash. The card fee is…",opts:["The same as a card payment","Nothing — cash has no card fee","Double","Whatever the barber wants"],a:1,why:"Cash has no card fee. The split only shows on card payments.",reopen:["Cash has no card fee"]},
+   {q:"A barber says the card fee took too much. You…",opts:["Argue with him","Check it with him in Squire, against the doc","Ignore it","Change his tier"],a:1,why:"The fee is a fact. Show him, don’t argue it.",reopen:["Don’t guess the number"]},
+   {q:"You don’t know the exact split. You…",opts:["Guess a number that sounds right","Say so and check the doc","Make one up so he stops asking","Tell him there is no fee"],a:1,why:"Never invent a percentage. Say so and check the doc.",reopen:["Don’t guess the number"]},
+   {q:"Why does every sale have to be rung the same day?",opts:["So the shop looks busy","Because the fee math — and the barber’s pay — is only right if the sale is rung","Because Squire charges extra later","It doesn’t matter"],a:1,why:"Ring it right or the math breaks.",reopen:["Ring it right or the math breaks"]}
+  ],
+  recap:["Our rate is 2.2% + 20¢ on every card payment. The shop and the barber split the fees evenly — out before the commission split. Across different cards, the week’s total runs 2.3% to 3.6% of sales.","Cash has no card fee.","Every sale is rung the same day, before the client leaves.","If you don’t know the number, say so and check it. Never guess."],
+  lineLabel:null
+},
+{ n:3, title:"Reading the Numbers",
+  intro:"The appointment book can lie. The Daily Summary is the truth. Here’s how you read it.",
+  cards:[
+   ["The Daily Summary is the truth","Before close every day, check the Daily Summary. That is the true record — not just the appointment book."],
+   ["Check it before close, every day","No exceptions. A problem found at 8 PM is a problem you can still fix. A problem found tomorrow is a problem you chase."],
+   ["Walk-ins count","No appointment does not mean no sale. The sale goes in Squire at the register, under the right barber’s name."],
+   ["Unpaid isn’t always a problem","Some clients show “unpaid” in Squire by design — they are prepaid monthly, in advance. David Solomon, Hailee Greenberg, and Nick Olivia: do not chase them. Sean Casey is different — he is charged monthly on the 25th."],
+   ["Same-day flag","A failed payment, an appointment not charged, or a cancellation — flag it to Nicole the same day, before close."]
+  ],
+  quiz:[
+   {q:"What is the true record of the day?",opts:["The appointment book","The Daily Summary","The group chat","Your memory"],a:1,why:"The Daily Summary is the truth — not just the appointment book.",reopen:["The Daily Summary is the truth"]},
+   {q:"When do you check the Daily Summary?",opts:["Once a week","Before close, every day","Only when something goes wrong","Never — Squire does it"],a:1,why:"Check it before close, every day. A problem found at 8 PM is still fixable.",reopen:["Check it before close, every day"]},
+   {q:"A walk-in pays at the register with no appointment. You…",opts:["Let it go — no appointment, no sale","Ring it in Squire under the right barber’s name","Put it under whoever is free","Take the cash and skip Squire"],a:1,why:"Walk-ins count. No appointment does not mean no sale.",reopen:["Walk-ins count"]},
+   {q:"David Solomon shows “unpaid” in Squire. You…",opts:["Chase him for payment","Flag it to Nicole","Leave it — he is prepaid monthly by design","Charge him on the spot"],a:2,why:"Prepaid clients show unpaid by design. Do not chase them.",reopen:["Unpaid isn’t always a problem"]},
+   {q:"A client’s payment fails at 6 PM. When does Nicole hear about it?",opts:["Tomorrow","Next week","The same day, before close","Never — it’s a small thing"],a:2,why:"A failed payment gets flagged to Nicole the same day, before close.",reopen:["Same-day flag"]}
+  ],
+  recap:["The Daily Summary is the truth. Check it before close, every day.","Walk-ins count — ring them under the right barber.","Prepaid clients show unpaid by design. Do not chase them.","Failed payment, not charged, cancellation — flag it to Nicole the same day."],
+  lineLabel:null
+},
+{ n:4, title:"Answering Pay Questions",
+  intro:"Barbers will ask about their pay. Most of the time they don’t want a fight — they want someone to show them. That’s your job.",
+  cards:[
+   ["Answer, don’t decide","Explain the tier, the fee, and the week. A change — a raise, a new tier, a different split — is Nicole’s call."],
+   ["Show, don’t tell","Open Squire together. Show the service, show the split, show the week. A number he can see beats a number he has to take your word for."],
+   ["Keep it private","Pay talk is one-on-one, never in front of the group. A barber’s pay is his business."],
+   ["Write it down","If a barber flags a pay problem, note it and pass it to Nicole the same day. A bank-info change goes straight to Nicole immediately, word for word."],
+   ["The trust rule","A barber who understands his pay trusts the shop. A barber who doesn’t understand it stops trying."]
+  ],
+  quiz:[
+   {q:"A barber asks about his pay. Your job is to…",opts:["Decide his new tier","Explain it and flag changes to Nicole","Tell him to ask the owner later","Ignore it"],a:1,why:"Answer, don’t decide. A change is Nicole’s call.",reopen:["Answer, don’t decide"]},
+   {q:"The best way to answer a pay question is to…",opts:["Tell him from memory","Open Squire together and show him the service and the split","Text him the answer later","Ask another barber"],a:1,why:"Show, don’t tell. A number he can see beats a number he has to take your word for.",reopen:["Show, don’t tell"]},
+   {q:"A barber wants to talk about his pay in front of the group. You…",opts:["Let him — it’s open","Take it one-on-one, in private","Answer in front of everyone","Tell him to wait until the meeting"],a:1,why:"Pay talk is one-on-one, never in front of the group.",reopen:["Keep it private"]},
+   {q:"A barber gives you new bank details. You…",opts:["File them yourself next week","Pass them to Nicole immediately, word for word","Tell him to email payroll","Change them in Squire yourself"],a:1,why:"A bank-info change goes straight to Nicole immediately, word for word.",reopen:["Write it down"]},
+   {q:"Why does a barber need to understand his pay?",opts:["So he stops asking questions","Because a barber who understands his pay trusts the shop","Because it’s a rule","So the shop saves money"],a:1,why:"A barber who understands his pay trusts the shop. A barber who doesn’t stops trying.",reopen:["The trust rule"]}
+  ],
+  recap:["Answer, don’t decide. Changes are Nicole’s call.","Show, don’t tell — open Squire together.","Pay talk is one-on-one, never in front of the group.","Write pay problems down and pass them to Nicole the same day.","A barber who understands his pay trusts the shop."],
+  lineLabel:null
+}
+]
+ }
+    ];
+
+    function key() { return "bu_learn_v2_" + PERSON; }
+    function load() {
+      STORE = { c: {}, wants: [] };
+      try { var raw = localStorage.getItem(key()); if (raw) STORE = JSON.parse(raw); } catch (e) {}
+      if (!STORE.c) STORE.c = {};
+      if (!STORE.wants) STORE.wants = [];
+    }
+    function save() { try { localStorage.setItem(key(), JSON.stringify(STORE)); } catch (e) {} }
+    function CS() {
+      if (!STORE.c[CUR.id]) STORE.c[CUR.id] = { passed: {}, best: {}, correct: {}, lines: {} };
+      return STORE.c[CUR.id];
+    }
+    function el(id) { return R ? R.querySelector("#" + id) : null; }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+    function shuffle(arr) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function show(id) {
+      if (!R) return;
+      R.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("on", v.id === id); });
+      window.scrollTo(0, 0);
+    }
+    function post(payload) {
+      try {
+        if (typeof ttPost === "function") { ttPost(payload); return; }
+      } catch (e) {}
+      try {
+        fetch(ENDPOINT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(Object.assign({ token: session && session.token, submissionId: uuid() }, payload)) }).catch(function () {});
+      } catch (e) {}
+    }
+
+    // ---------- course map ----------
+    function unlocked(n) { return n === 1 || !!CS().passed[n - 1]; }
+    function renderMap() {
+      var head = el("map-head");
+      if (head) head.innerHTML = '<div class="k">LEARNING · COURSE ' + CUR.no + '</div><h2>' + esc(CUR.title) + '</h2>' + (CUR.tag || "");
+      var t = el("tiles"); if (!t) return;
+      t.innerHTML = "";
+      CUR.weeks.forEach(function (w) {
+        var chip;
+        if (CS().passed[w.n]) chip = '<span class="chip pass">PASSED ✓</span>';
+        else if (unlocked(w.n)) chip = '<span class="chip due">OPEN · DUE TUESDAY</span>';
+        else chip = '<span class="chip lock">LOCKED · DUE TUESDAY</span>';
+        var b = document.createElement("button"); b.className = "card";
+        b.innerHTML = '<div class="t">Week ' + w.n + " — " + esc(w.title) + "</div>" + chip;
+        b.addEventListener("click", function () {
+          if (!unlocked(w.n) && !CS().passed[w.n]) {
+            var ln = el("locknote"); if (ln) { ln.style.display = "block"; setTimeout(function () { ln.style.display = "none"; }, 2600); }
+            return;
+          }
+          openWeek(w.n);
+        });
+        t.appendChild(b);
+      });
+    }
+
+    // ---------- week view ----------
+    function openWeek(n) {
+      curWeek = CUR.weeks[n - 1];
+      READ = {}; curWeek.cards.forEach(function (c, i) { READ[i] = false; });
+      PRAC = {};
+      if (CUR.id === "meetings") { ({ 1: ["a", "b"], 2: ["done"], 3: ["done"], 4: ["a", "b"] })[n].forEach(function (k) { PRAC[k] = false; }); }
+      else { PRAC = { done: false }; }
+      var v = el("v-week");
+      var html = '<button class="back" id="wk-back">&larr; COURSE MAP</button>' +
+        '<div class="k">LEARNING · COURSE ' + CUR.no + " · WEEK " + n + ' · DUE TUESDAY</div><h2>' + esc(curWeek.title) + "</h2>" +
+        '<p class="note" style="color:#D8D2C2;font-size:15px;margin-bottom:16px">' + esc(curWeek.intro) + "</p>" +
+        '<div class="progress" id="wk-prog"></div><div id="wk-cards"></div>';
+      if (curWeek.afterCards) html += '<p class="note" style="color:#D8D2C2;font-size:15px">' + esc(curWeek.afterCards) + "</p>";
+      html += '<div id="wk-practice"></div>' +
+        '<button class="bigbtn" id="wk-quiz" disabled>START THE QUIZ</button>' +
+        '<p class="note" id="wk-quiz-note">Read every card and finish the practice to unlock the quiz.</p>';
+      v.innerHTML = html;
+      el("wk-back").addEventListener("click", function () { renderMap(); show("v-map"); });
+      renderCards(); renderPractice(); updateQuizGate();
+      show("v-week");
+    }
+    function renderCards() {
+      var box = el("wk-cards"); box.innerHTML = "";
+      curWeek.cards.forEach(function (c, i) {
+        var d = document.createElement("div"); d.className = "scard" + (READ[i] ? " read" : "");
+        var sep = (/[.:]$/.test(c[0]) || /^[A-Z“]/.test(c[1])) ? " " : " — ";
+        d.innerHTML = '<button class="sh"><span class="st">' + esc(c[0]) + '</span><span class="ck">' + (READ[i] ? "✓" : "") + "</span></button>" +
+          '<div class="sb2"><b>' + esc(c[0]) + "</b>" + sep + esc(c[1]) + "</div>";
+        d.querySelector(".sh").addEventListener("click", function () {
+          d.classList.toggle("open");
+          if (!READ[i]) { READ[i] = true; d.classList.add("read"); d.querySelector(".ck").textContent = "✓"; }
+          updateProgress(); updateQuizGate();
+        });
+        box.appendChild(d);
+      });
+      updateProgress();
+    }
+    function updateProgress() {
+      var total = curWeek.cards.length, done = 0;
+      curWeek.cards.forEach(function (c, i) { if (READ[i]) done++; });
+      var p = el("wk-prog"); if (p) p.textContent = done + " of " + total + " read";
+    }
+    function practiceComplete() { return Object.keys(PRAC).every(function (k) { return PRAC[k]; }); }
+    function updateQuizGate() {
+      var total = curWeek.cards.length, done = 0;
+      curWeek.cards.forEach(function (c, i) { if (READ[i]) done++; });
+      var btn = el("wk-quiz"); if (!btn) return;
+      var ok = (done === total) && practiceComplete();
+      btn.disabled = !ok;
+      btn.textContent = CS().passed[curWeek.n] ? "START THE QUIZ — BEAT YOUR BEST" : "START THE QUIZ";
+      el("wk-quiz-note").style.display = ok ? "none" : "block";
+      if (ok) btn.onclick = function () { startQuiz(curWeek.n); };
+    }
+    function markDone(k) { PRAC[k] = true; updateQuizGate(); }
+
+    // ---------- practice builders ----------
+    function orderPractice(cfg) {
+      var wrap = document.createElement("div"); wrap.className = "practice";
+      var order = shuffle(cfg.items.map(function (_, i) { return i; }));
+      if (order.every(function (v, i) { return v === i; })) order.reverse();
+      wrap.innerHTML = "<h3>" + esc(cfg.heading) + '</h3><div class="pd">' + esc(cfg.desc) + '</div><div class="olist"></div>' +
+        '<button class="bigbtn" style="margin-top:8px">CHECK</button><div class="feedback"></div>';
+      var list = wrap.querySelector(".olist"), fb = wrap.querySelector(".feedback");
+      function draw() {
+        list.innerHTML = "";
+        order.forEach(function (itemIdx, pos) {
+          var row = document.createElement("div"); row.className = "ocard";
+          row.innerHTML = '<div style="flex:1">' + esc(cfg.items[itemIdx]) + '</div><div class="mv"><button data-mv="-1">▲</button><button data-mv="1">▼</button></div>';
+          row.querySelectorAll("[data-mv]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var np = pos + parseInt(b.dataset.mv, 10);
+              if (np < 0 || np >= order.length) return;
+              var t = order[pos]; order[pos] = order[np]; order[np] = t;
+              draw();
+            });
+          });
+          list.appendChild(row);
+        });
+      }
+      draw();
+      wrap.querySelector(".bigbtn").addEventListener("click", function () {
+        var res = cfg.judge(order);
+        list.querySelectorAll(".ocard").forEach(function (row, pos) { row.classList.add(order[pos] === pos ? "right" : "wrong"); });
+        fb.className = "feedback on" + (res.ok ? " good" : "");
+        fb.innerHTML = res.ok ? esc(res.msg) : (res.notes || [res.msg]).map(esc).join("<br><br>");
+        if (res.ok) markDone(cfg.key);
+      });
+      return wrap;
+    }
+    function writePractice(cfg) {
+      var wrap = document.createElement("div"); wrap.className = "practice";
+      wrap.innerHTML = "<h3>" + esc(cfg.heading) + '</h3><div class="pd">' + esc(cfg.desc) + "</div>" +
+        '<textarea rows="2" placeholder="Write one line…"></textarea>' +
+        '<button class="bigbtn" style="margin-top:12px">CHECK MY ANSWER</button><div class="feedback"></div>' +
+        '<div class="sample">Sample answer: <b></b></div>';
+      var ta = wrap.querySelector("textarea"), fb = wrap.querySelector(".feedback"), sm = wrap.querySelector(".sample");
+      sm.querySelector("b").textContent = cfg.sample;
+      wrap.querySelector(".bigbtn").addEventListener("click", function () {
+        var res = cfg.judge(ta.value || "");
+        fb.className = "feedback on" + (res.ok ? " good" : "");
+        fb.textContent = res.msg;
+        if (res.ok) { sm.classList.add("on"); if (cfg.saveTo) { CS().lines[cfg.saveTo] = ta.value.trim(); save(); } markDone(cfg.key); }
+      });
+      return wrap;
+    }
+    function sortBinsPractice(cfg) {
+      var wrap = document.createElement("div"); wrap.className = "practice";
+      wrap.innerHTML = "<h3>" + esc(cfg.heading) + '</h3><div class="pd">' + esc(cfg.desc) + '</div><div class="slist"></div>' +
+        '<button class="bigbtn" style="margin-top:8px">CHECK</button><div class="feedback"></div>';
+      var list = wrap.querySelector(".slist"), fb = wrap.querySelector(".feedback");
+      var picks = {};
+      shuffle(cfg.items.map(function (_, i) { return i; })).forEach(function (li) {
+        var row = document.createElement("div"); row.className = "sortline"; row.dataset.li = li;
+        row.innerHTML = '<div class="sl">' + esc(cfg.items[li].t) + '</div><div class="togs"><button class="tog" data-side="1">' + esc(cfg.bins[0]) + '</button><button class="tog" data-side="0">' + esc(cfg.bins[1]) + "</button></div>";
+        row.querySelectorAll(".tog").forEach(function (b) {
+          b.addEventListener("click", function () {
+            row.querySelectorAll(".tog").forEach(function (x) { x.classList.remove("sel"); });
+            b.classList.add("sel"); picks[li] = (b.dataset.side === "1"); row.classList.remove("right", "wrong");
+          });
+        });
+        list.appendChild(row);
+      });
+      wrap.querySelector(".bigbtn").addEventListener("click", function () {
+        var wrongYes = false, wrongNo = false, allRight = true;
+        list.querySelectorAll(".sortline").forEach(function (row) {
+          var li = parseInt(row.dataset.li, 10), want = cfg.items[li].yes, got = picks[li];
+          var ok = (got === want);
+          if (!ok) { allRight = false; if (want) wrongYes = true; else wrongNo = true; }
+          row.classList.add(ok ? "right" : "wrong");
+        });
+        fb.className = "feedback on" + (allRight ? " good" : "");
+        if (allRight) { fb.textContent = cfg.passMsg; markDone("done"); }
+        else {
+          var notes = [];
+          if (wrongYes) notes.push(cfg.noteYes);
+          if (wrongNo) notes.push(cfg.noteNo);
+          fb.innerHTML = notes.map(esc).join("<br><br>");
+        }
+      });
+      return wrap;
+    }
+    function scenarioPractice(cfg) {
+      var wrap = document.createElement("div"); wrap.className = "practice";
+      wrap.innerHTML = "<h3>" + esc(cfg.heading) + '</h3><div class="pd">' + esc(cfg.desc) + '</div><div class="slist"></div><div class="feedback"></div><div class="feedback" data-recap="1"></div>';
+      var list = wrap.querySelector(".slist"), fb = wrap.querySelector(".feedback"), recap = wrap.querySelector("[data-recap]");
+      shuffle(cfg.choices.map(function (_, i) { return i; })).forEach(function (ci) {
+        var c = cfg.choices[ci];
+        var b = document.createElement("button"); b.className = "atile"; b.style.width = "100%"; b.style.marginBottom = "9px"; b.style.minHeight = "0";
+        b.innerHTML = '<span class="lab">' + c.k + "</span>" + esc(c.t);
+        b.addEventListener("click", function () {
+          fb.className = "feedback on" + (c.k === cfg.correct ? " good" : "");
+          fb.textContent = c.fb;
+          recap.className = "feedback on";
+          recap.innerHTML = cfg.choices.filter(function (x) { return x.k !== c.k; }).map(function (x) { return "<b>" + x.k + ". " + esc(x.t) + "</b><br>" + esc(x.fb); }).join("<br><br>");
+          if (c.k === cfg.correct) markDone("done");
+        });
+        list.appendChild(b);
+      });
+      return wrap;
+    }
+
+    // ---------- practices per course ----------
+    function renderPractice() {
+      var box = el("wk-practice"); box.innerHTML = "";
+      if (CUR.id === "meetings") {
+        if (curWeek.n === 1) {
+          box.appendChild(orderPractice({ key: "a", heading: "Put the month in order",
+            desc: "These are the steps across the month. Move them into the order they happen, from the start of the month to the next meeting. Then tap Check.",
+            items: ["Keep a bulletin all month. Write every error and small thing as it happens.", "In the 4th week, send the meeting update so everybody puts it on the calendar.", "Before the meeting: block the last 30 minutes before closing, and order the food.", "Everyone leaves with one thing to practice.", "The next meeting opens by checking last month’s practice, before anything new."],
+            judge: function (order) {
+              if (order.every(function (v, i) { return v === i; })) return { ok: true, msg: "That’s the rhythm. The month builds the meeting. The meeting sets the practice. The next meeting checks it. By meeting day, the bulletin and the numbers have already built your talk list." };
+              var notes = [];
+              if (order[0] !== 0) notes.push("Start with the bulletin. You write things down all month, long before meeting day.");
+              if (order.indexOf(1) !== 1) notes.push("The meeting update goes out the 4th week, after you’ve been keeping the bulletin, so everybody can plan.");
+              if (order.indexOf(2) !== 2) notes.push("Before the meeting starts, the last 30 minutes before closing are blocked and the food is ordered.");
+              if (order.indexOf(3) !== 3 || order.indexOf(4) !== 4) notes.push("Everyone leaves with one thing to practice. You check that practice at the start of the next meeting, not this one.");
+              return { ok: false, notes: notes };
+            } }));
+          box.appendChild(writePractice({ key: "b", heading: "Write it yourself",
+            desc: "The bulletin says: “Manny — 2 upsells all month.” Write the meeting topic you’ll teach the group. One line. Do not use anyone’s name.",
+            sample: "How we offer a product at the chair.",
+            judge: function (text) {
+              var t = text.toLowerCase(), w = text.trim().split(/\s+/).filter(Boolean).length;
+              if (w < 4) return { ok: false, msg: "Give it a little more. Write the skill the whole team will practice." };
+              if (t.indexOf("manny") >= 0 || t.indexOf("javier") >= 0 || t.indexOf("his upsells") >= 0 || t.indexOf("why he") >= 0) return { ok: false, msg: "Close — but leave the name out. Teach the skill, not the person. Try again." };
+              var blame = ["why didn’t", "why didn't", "who isn’t", "who isn't", "who didn’t", "who didn't", "call out", "called out", "his fault", "their fault", "get it together", "only had"];
+              for (var i = 0; i < blame.length; i++) if (t.indexOf(blame[i]) >= 0) return { ok: false, msg: "The number found the topic. Write it as something the whole team will practice, not a correction of one person." };
+              var skill = ["product", "products", "upsell", "upselling", "offer", "offering", "chair"], has = false;
+              skill.forEach(function (s) { if (t.indexOf(s) >= 0) has = true; });
+              if (!has) return { ok: false, msg: "Name the skill you’ll teach — for example, how we offer a product at the chair." };
+              return { ok: true, msg: "Yes. The number found the topic, and nobody got called out." };
+            }, saveTo: 1 }));
+        }
+        if (curWeek.n === 2) box.appendChild(sortBinsPractice({ heading: "Fact or Feeling",
+          desc: "Sort each line into Fact or Feeling. Then tap Check.",
+          bins: ["FACT", "FEELING"],
+          items: [
+            { t: "Tue 12th — Javier, 0 products, 3rd week in a row", yes: true },
+            { t: "Manny — 2 upsells all month", yes: true },
+            { t: "Tue 12th — a client waited 15 minutes because a station wasn’t ready", yes: true },
+            { t: "Mon 8th — station left dirty at close", yes: true },
+            { t: "Wed 3rd — late open", yes: true },
+            { t: "Javier doesn’t try", yes: false },
+            { t: "Javier doesn’t try anymore", yes: false },
+            { t: "Javier was bad again", yes: false }
+          ],
+          passMsg: "Yes. Facts become topics. Feelings become fights. Write the fact, with the date.",
+          noteYes: "That’s a fact — a date, a name in your notes, and what happened. It can become a topic.",
+          noteNo: "That’s a feeling. “Doesn’t try” or “was bad” becomes a fight. Write what you saw, not what you felt." }));
+        if (curWeek.n === 3) box.appendChild(scenarioPractice({ heading: "Mid-topic",
+          desc: "Two barbers start arguing about the schedule mid-topic. What do you do?",
+          correct: "C",
+          choices: [
+            { k: "A", t: "Let them finish — it’s healthy.", fb: "Not this one. The clock is short and the food gets cold. Park the side stuff and come back to the topic." },
+            { k: "B", t: "Pick a side.", fb: "Not this one. A schedule fight is one person’s problem, not this topic. Don’t take a side in the group." },
+            { k: "C", t: "Park it: “that’s a one-on-one, after” — and return to the topic.", fb: "Yes. Schedule fights, personal issues, one person’s problem — “that’s a one-on-one, after.” Then go back to the topic." },
+            { k: "D", t: "End the meeting early.", fb: "Not this one. You still have a topic to teach and a recap to say out loud. Park the argument, don’t end the meeting." }
+          ] }));
+        if (curWeek.n === 4) {
+          box.appendChild(orderPractice({ key: "a", heading: "The whole circle",
+            desc: "Move these into the order they run, then tap Check.",
+            items: ["bulletin", "meeting", "practice", "check"],
+            judge: function (order) {
+              if (order.every(function (v, i) { return v === i; })) return { ok: true, msg: "That’s the whole circle. Run it every month and the shop runs itself a little more each time." };
+              return { ok: false, notes: ["The circle is bulletin → meeting → practice → check. The bulletin builds the meeting. The meeting sets the practice. Then you check. Try again."] };
+            } }));
+          box.appendChild(writePractice({ key: "b", heading: "Write the recap",
+            desc: "The meeting just ended. Write tonight’s recap in one line: the topics, and who practices what.",
+            sample: "Topics covered + who practices what.",
+            judge: function (text) {
+              var t = text.toLowerCase(), w = text.trim().split(/\s+/).filter(Boolean).length;
+              if (w < 4) return { ok: false, msg: "Give it a little more. Write the topics, and who practices what." };
+              var blame = ["call out", "called out", "his fault", "their fault", "doesn’t try", "doesn't try", "get it together", "manny doesn’t", "javier doesn’t"];
+              for (var i = 0; i < blame.length; i++) if (t.indexOf(blame[i]) >= 0) return { ok: false, msg: "The recap is topics and practice, not a correction of one person. Try again." };
+              var hasTopic = (t.indexOf("topic") >= 0), hasPrac = (t.indexOf("practice") >= 0 || t.indexOf("practices") >= 0 || t.indexOf("practiced") >= 0 || t.indexOf("practicing") >= 0);
+              if (!hasTopic && !hasPrac) return { ok: false, msg: "Name both pieces: the topics you covered, and who practices what." };
+              if (hasTopic && !hasPrac) return { ok: false, msg: "You have the topics. Add who practices what." };
+              if (!hasTopic && hasPrac) return { ok: false, msg: "You have the practice. Add the topics you covered." };
+              return { ok: true, msg: "Yes. If it isn’t written the same night, it’s forgotten by Friday." };
+            }, saveTo: 4 }));
+        }
+        return;
+      }
+      // ---- pay course practices ----
+      if (curWeek.n === 1) box.appendChild(sortBinsPractice({ heading: "Pay or not pay",
+        desc: "Sort each line into “He gets paid” or “Not how it works.” Then tap Check.",
+        bins: ["He gets paid", "Not how it works"],
+        items: [
+          { t: "Juan cut 10 heads at 60% — he gets 60% of those services.", yes: true },
+          { t: "A client tipped $20 — the barber keeps all $20.", yes: true },
+          { t: "A barber sold a product — he gets 9% of that product.", yes: true },
+          { t: "A client tipped $20 — the shop keeps half the tip.", yes: false },
+          { t: "A barber asks for a higher tier — you promise him 60% on the spot.", yes: false },
+          { t: "A barber worked Monday to Sunday — that week is his pay week.", yes: true }
+        ],
+        passMsg: "Yes. The tier is the deal, tips are theirs, and changes are Nicole’s call.",
+        noteYes: "That’s how pay works — the tier, the tips, the week. Check the lesson again.",
+        noteNo: "Tips are never split, and you never promise a tier change. That’s Nicole’s call." }));
+      if (curWeek.n === 2) box.appendChild(writePractice({ key: "done", heading: "Write it yourself",
+        desc: "A barber says: “The card fee took too much.” Write the one line you say back. One line.",
+        sample: "Let me check it with you in Squire — the split is in the pay doc.",
+        judge: function (text) {
+          var t = text.toLowerCase(), w = text.trim().split(/\s+/).filter(Boolean).length;
+          if (w < 4) return { ok: false, msg: "Give it a little more. Write what you would actually say." };
+          var blame = ["your fault", "shop’s fault", "shop's fault", "stop complaining", "you should know"];
+          for (var i = 0; i < blame.length; i++) if (t.indexOf(blame[i]) >= 0) return { ok: false, msg: "That’s not the answer. The fee is a fact, not a fight. Try again." };
+          var chk = ["check", "look", "squire", "daily summary", "doc"], has = false;
+          chk.forEach(function (s) { if (t.indexOf(s) >= 0) has = true; });
+          if (!has) return { ok: false, msg: "Tell him you’ll check it — with him, in Squire." };
+          return { ok: true, msg: "Yes. The fee is a fact. Show him, don’t argue it." };
+        } }));
+      if (curWeek.n === 3) box.appendChild(scenarioPractice({ heading: "A real shop moment",
+        desc: "It’s 7:45. Close is 8. The Daily Summary shows one service not charged. What do you do?",
+        correct: "B",
+        choices: [
+          { k: "A", t: "Leave it — you’ll fix it tomorrow.", fb: "Not this one. A problem found tomorrow is a problem you chase. Fix it before close." },
+          { k: "B", t: "Charge it in Squire now, then flag it to Nicole if it can’t be charged.", fb: "Yes. The Summary is the truth, and the truth gets fixed before close. If it can’t be charged, Nicole hears about it today." },
+          { k: "C", t: "Delete the appointment so the Summary looks clean.", fb: "Not this one. Never make the record look clean by deleting the truth. The Summary is the record." },
+          { k: "D", t: "Ask the barber to remember it for next week.", fb: "Not this one. Memory is not a record. It gets charged today or flagged to Nicole today." }
+        ] }));
+      if (curWeek.n === 4) box.appendChild(writePractice({ key: "done", heading: "Write it yourself",
+        desc: "A barber says his pay is wrong. Write the first thing you say to him. One line.",
+        sample: "Let’s look at it together in Squire — show me the service.",
+        judge: function (text) {
+          var t = text.toLowerCase(), w = text.trim().split(/\s+/).filter(Boolean).length;
+          if (w < 4) return { ok: false, msg: "Give it a little more. Write what you would actually say." };
+          var prom = ["i’ll fix", "i will fix", "i’ll change", "i will change", "i’ll raise", "i’ll sort", "i will sort", "don’t worry, i’ll", "don't worry, i'll"];
+          for (var i = 0; i < prom.length; i++) if (t.indexOf(prom[i]) >= 0) return { ok: false, msg: "You answer. You don’t decide. Try again." };
+          var tog = ["show", "look", "check", "squire", "together"], has = false;
+          tog.forEach(function (s) { if (t.indexOf(s) >= 0) has = true; });
+          if (!has) return { ok: false, msg: "Invite him to look at it with you." };
+          return { ok: true, msg: "Yes. Show him, don’t tell him." };
+        } }));
+    }
+
+    // ---------- quiz ----------
+    function startQuiz(n) {
+      Q = { week: CUR.weeks[n - 1], qi: 0, points: 0, streak: 0, correct: 0, missed: [], timer: null, secs: 20, answered: false };
+      renderQ();
+      show("v-quiz");
+    }
+    function renderQ() {
+      var v = el("v-quiz"), item = Q.week.quiz[Q.qi];
+      var order = shuffle(item.opts.map(function (_, i) { return i; }));
+      var labels = ["A", "B", "C", "D"];
+      var html = '<div class="k">COURSE ' + CUR.no + " · WEEK " + Q.week.n + " · QUIZ · QUESTION " + (Q.qi + 1) + " OF 5</div>" +
+        '<div class="quiztop"><span class="pill">POINTS <b id="q-pts">' + Q.points + "</b></span>" +
+        '<span class="pill">STREAK <b id="q-stk">' + Q.streak + "</b></span>" +
+        '<span class="pill time">TIME <b id="q-time">20</b></span></div>' +
+        '<div class="qtxt">' + esc(item.q) + '</div><div class="atiles">';
+      order.forEach(function (oi, pos) {
+        html += '<button class="atile" data-oi="' + oi + '"><span class="lab">' + labels[pos] + "</span>" + esc(item.opts[oi]) + "</button>";
+      });
+      html += '</div><div class="why" id="q-why"></div><button class="bigbtn" id="q-next" style="display:none">CONTINUE</button>';
+      v.innerHTML = html;
+      Q.answered = false; Q.secs = 20;
+      v.querySelectorAll(".atile").forEach(function (tile) {
+        tile.addEventListener("click", function () { answer(parseInt(tile.dataset.oi, 10), tile, false); });
+      });
+      el("q-next").addEventListener("click", function () {
+        Q.qi++;
+        if (Q.qi < 5) renderQ(); else finishQuiz();
+      });
+      clearInterval(Q.timer);
+      Q.timer = setInterval(function () {
+        Q.secs -= 0.2;
+        var t = el("q-time");
+        if (t) t.textContent = Math.max(0, Math.ceil(Q.secs));
+        if (Q.secs <= 0) { clearInterval(Q.timer); answer(-1, null, true); }
+      }, 200);
+    }
+    function answer(oi, tile, timeout) {
+      if (Q.answered) return;
+      Q.answered = true;
+      clearInterval(Q.timer);
+      var item = Q.week.quiz[Q.qi], v = el("v-quiz");
+      var right = (!timeout && oi === item.a);
+      var gained = 0;
+      if (right) {
+        Q.correct++;
+        Q.streak++;
+        var speed = Math.min(500, 25 * Math.max(0, Math.ceil(Q.secs)));
+        var streakBonus = Q.streak >= 2 ? Math.min(200, (Q.streak - 1) * 50) : 0;
+        gained = 500 + speed + streakBonus;
+        Q.points += gained;
+      } else {
+        Q.streak = 0;
+        Q.missed.push(Q.qi);
+      }
+      v.querySelectorAll(".atile").forEach(function (t) {
+        if (parseInt(t.dataset.oi, 10) === item.a) t.classList.add("correct");
+        else if (t === tile) t.classList.add("picked");
+        else t.classList.add("dim");
+      });
+      el("q-pts").textContent = Q.points;
+      el("q-stk").textContent = Q.streak;
+      var why = el("q-why");
+      why.className = "why on";
+      if (timeout) why.innerHTML = "Take your time — here’s why.<br><br>" + esc(item.why);
+      else if (right) why.innerHTML = '<span class="pts">+' + gained + " points</span> · streak " + Q.streak + "<br><br>" + esc(item.why);
+      else why.innerHTML = "Try again next time.<br><br>" + esc(item.why);
+      el("q-next").style.display = "block";
+    }
+    function finishQuiz() {
+      var n = Q.week.n, passed = Q.correct >= 4;
+      var prevBest = CS().best[n] || 0;
+      var newBest = Math.max(prevBest, Q.points);
+      var bestMsg = Q.points >= prevBest ? "New personal best: " + Q.points + "." : "Your best on this week is still " + prevBest + " — you can try again later to beat it.";
+      CS().best[n] = newBest;
+      if (passed && Q.correct > (CS().correct[n] || 0)) CS().correct[n] = Q.correct;
+      save();
+      post({ action: "learnsave", course: CUR.id, week: n, passed: passed, correct: Q.correct, points: Q.points, line: CS().lines[n] || "" });
+      var v = el("v-finish");
+      var html = '<div class="k">LEARNING · WEEK ' + n + "</div><h2>You finished Week " + n + '.</h2>' +
+        '<div class="result' + (passed ? "" : " fail") + '"><div class="sc">' + Q.points + "</div>" +
+        '<p class="note" style="color:var(--txt);font-size:16px">' + Q.correct + " of 5 correct" + (passed ? " · <b>PASSED</b>" : "") + "</p>" +
+        '<p class="note">' + esc(bestMsg) + "</p>";
+      if (Q.week.lineLabel && CS().lines[n]) html += '<p class="note" style="color:var(--txt)">' + esc(Q.week.lineLabel) + ": " + esc(CS().lines[n]) + "</p>";
+      html += '<div class="recap">' + Q.week.recap.map(esc).join("<br>") + "</div></div>";
+      if (passed) {
+        html += '<button class="bigbtn" id="f-done">MARK WEEK ' + n + " COMPLETE</button>";
+      } else {
+        var titles = [];
+        Q.missed.forEach(function (mi) { Q.week.quiz[mi].reopen.forEach(function (t) { if (titles.indexOf(t) < 0) titles.push(t); }); });
+        html += '<div class="reopen">Reopen these cards, then retake:<br>' + titles.map(function (t) { return "<b>· " + esc(t) + "</b>"; }).join("<br>") + "</div>" +
+          '<button class="bigbtn" id="f-done">REVIEW AND RETAKE</button>';
+      }
+      v.innerHTML = html;
+      el("f-done").addEventListener("click", function () {
+        if (passed) {
+          CS().passed[n] = true; save();
+          post({ action: "learnsave", course: CUR.id, week: n, passed: true, correct: CS().correct[n] || Q.correct, points: CS().best[n] || Q.points, line: CS().lines[n] || "" });
+          if (n === CUR.weeks.length) { renderComplete(); show("v-complete"); }
+          else { renderMap(); show("v-map"); }
+        } else {
+          openWeek(n);
+        }
+      });
+      show("v-finish");
+    }
+    function renderComplete() {
+      var v = el("v-complete");
+      var html = '<div class="k">LEARNING · COURSE ' + CUR.no + "</div><h2>You finished " + esc(CUR.title) + '.</h2>' +
+        (CUR.tag ? '<div style="margin-top:14px">' + CUR.tag + "</div>" : "") +
+        '<p class="note" style="color:#D8D2C2;font-size:15px">' + esc(CUR.close) + "</p>";
+      CUR.weeks.forEach(function (w) {
+        html += '<div class="ocard" style="margin-top:10px"><div style="flex:1"><b>Week ' + w.n + " — " + esc(w.title) + '</b><br><span style="color:var(--mut);font-size:13.5px">' + (CS().correct[w.n] || 0) + " of 5 · Passed · best " + (CS().best[w.n] || 0) + ' points</span></div><span class="ck" style="width:26px;height:26px;border-radius:50%;background:var(--gold);color:#050505;display:flex;align-items:center;justify-content:center">✓</span></div>';
+      });
+      CUR.weeks.forEach(function (w) {
+        if (w.lineLabel && CS().lines[w.n]) html += '<p class="note" style="color:var(--txt)">' + esc(w.lineLabel) + ": " + esc(CS().lines[w.n]) + "</p>";
+      });
+      html += '<button class="bigbtn" id="c-map">BACK TO THE COURSE MAP</button>';
+      v.innerHTML = html;
+      el("c-map").addEventListener("click", function () { renderMap(); show("v-map"); });
+    }
+
+    // ---------- server sync ----------
+    function fetchMine() {
+      try {
+        gatePost({ action: "learnread", token: session && session.token }).then(function (d) {
+          if (!d || d.status !== "success" || !d.courses) return;
+          Object.keys(d.courses).forEach(function (cid) {
+            if (!STORE.c[cid]) STORE.c[cid] = { passed: {}, best: {}, correct: {}, lines: {} };
+            var sw = d.courses[cid], lw = STORE.c[cid];
+            Object.keys(sw || {}).forEach(function (wn) {
+              var s = sw[wn], l = lw[wn] || { passed: false, correct: 0, best: 0, line: "" };
+              if (s.passed) l.passed = true;
+              l.correct = Math.max(l.correct || 0, s.correct || 0);
+              l.best = Math.max(l.best || 0, s.best || 0);
+              if (s.line) l.line = s.line;
+              lw[wn] = l;
+            });
+          });
+          save();
+          var map = el("v-map");
+          if (map && map.classList.contains("on")) renderMap();
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    // ---------- entry ----------
+    function renderInto(rootEl, personSlug, displayName) {
+      R = rootEl; PERSON = personSlug || ""; DISPLAY = displayName || "";
+      CUR = COURSES[0];
+      load();
+      R.innerHTML = "<div class=\"view\" id=\"v-courses\">\n  <button class=\"back\" id=\"ln-exit\">&larr; BACK TO MY MENU</button>\n  <div class=\"k\">LEARNING</div><h2>Your courses</h2>\n  <p class=\"note\" style=\"margin-bottom:16px\">Pick a course. One lesson a week, due Tuesdays.</p>\n  <button class=\"card\" data-course=\"meetings\"><div class=\"t\">Course 1 \u2014 How to Conduct a Meeting</div><div class=\"d\">The monthly circle: bulletin \u2192 meeting \u2192 practice \u2192 check.</div><span class=\"chip due\">START HERE</span></button>\n  <button class=\"card\" data-course=\"pay\"><div class=\"t\">Course 2 \u2014 How Barber Pay Works</div><div class=\"d\">The tiers, the card fee, the Daily Summary \u2014 and how to answer pay questions.</div><span class=\"chip due\">OPEN</span></button>\n  <button class=\"card\" data-go=\"v-course2\"><div class=\"t\">Course 3 \u2014 What a Manager Does</div><div class=\"d\">The job itself: what you own every day, every week \u2014 and the lines you don't cross.</div><span class=\"chip lock\">BEING BUILT</span></button>\n</div>\n\n<div class=\"view\" id=\"v-course2\">\n  <button class=\"back\" data-go=\"v-courses\">&larr; COURSES</button>\n  <div class=\"k\">LEARNING \u00b7 COURSE 3</div><h2>What a Manager Does</h2>\n  <p class=\"note\" style=\"color:#D8D2C2;font-size:15px;margin-bottom:16px\">The job itself \u2014 what a manager owns at the shop, and what stays with the owner.</p>\n  <button class=\"card\"><div class=\"t\">Week 1 \u2014 The Job in One Picture</div><div class=\"d\">What you own: the standard, the numbers, the people, the shop. What stays with the owner.</div><span class=\"chip lock\">LOCKED</span></button>\n  <button class=\"card\"><div class=\"t\">Week 2 \u2014 The Daily Rhythm</div><div class=\"d\">Open strong, run the day, close the money: the Daily Summary before close, every service charged the same day.</div><span class=\"chip lock\">LOCKED</span></button>\n  <button class=\"card\"><div class=\"t\">Week 3 \u2014 The Weekly Rhythm</div><div class=\"d\">The check-in, the counts, the 1-on-1s \u2014 and what gets flagged the same day.</div><span class=\"chip lock\">LOCKED</span></button>\n  <button class=\"card\"><div class=\"t\">Week 4 \u2014 The Lines You Don't Cross</div><div class=\"d\">No refunds, discounts, price changes, or pay calls \u2014 and when to escalate, the same day.</div><span class=\"chip lock\">LOCKED</span></button>\n</div>\n\n<div class=\"view\" id=\"v-map\">\n  <button class=\"back\" data-go=\"v-courses\">&larr; COURSES</button>\n  <div id=\"map-head\"></div>\n  <div id=\"tiles\"></div>\n  <p class=\"note\" id=\"locknote\" style=\"display:none\">Pass the week before this one first.</p>\n  <div class=\"practice\" style=\"margin-top:22px\">\n    <h3>What do you want to learn next?</h3>\n    <div class=\"pd\">Tell Nicole what you want to learn after this course \u2014 a skill, a situation, anything. She reads every one.</div>\n    <textarea id=\"want-text\" rows=\"2\" placeholder=\"I want to learn\u2026\"></textarea>\n    <button class=\"bigbtn\" id=\"want-send\" style=\"margin-top:12px\">SEND TO NICOLE</button>\n    <div class=\"feedback\" id=\"want-fb\"></div>\n  </div>\n</div>\n\n<div class=\"view\" id=\"v-week\"></div>\n<div class=\"view\" id=\"v-quiz\"></div>\n<div class=\"view\" id=\"v-finish\"></div>\n<div class=\"view\" id=\"v-complete\"></div>";
+      R.querySelectorAll("[data-go]").forEach(function (b) {
+        b.addEventListener("click", function () { if (b.dataset.go === "v-map") renderMap(); show(b.dataset.go); });
+      });
+      R.querySelectorAll("[data-course]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var c = COURSES.filter(function (x) { return x.id === b.dataset.course; })[0];
+          if (c) { CUR = c; renderMap(); show("v-map"); }
+        });
+      });
+      var exit = el("ln-exit");
+      if (exit) exit.addEventListener("click", function () { onExit(); });
+      var send = el("want-send");
+      if (send) send.addEventListener("click", function () {
+        var t = (el("want-text").value || "").trim();
+        var fb = el("want-fb");
+        fb.className = "feedback on good";
+        if (!t) { fb.textContent = "Write a line first — what do you want to learn?"; return; }
+        STORE.wants.push({ text: t, at: new Date().toISOString() });
+        save();
+        post({ action: "learnwant", text: t });
+        el("want-text").value = "";
+        fb.textContent = "Sent. Nicole will see it on her page.";
+      });
+      renderMap();
+      show("v-courses");
+      fetchMine();
+    }
+
+    return {
+      renderInto: renderInto,
+      setExit: function (fn) { onExit = fn || function () {}; },
+      courses: COURSES
+    };
+  })();
+
+
+  // =========================================================================
   // USERNAME / PASSWORD GATE + TEAM LOGINS ADMIN (Dec 3, 2026)
   // =========================================================================
   function gateShow(view) {
@@ -3352,6 +4124,48 @@
     });
   })();
 
+  // Nicole's Learning box on the Admin Dashboard (Dec 4, 2026): everyone's
+  // course progress + learn-next lines, from Learn.gs (action learnread).
+  function loadLearnBox() {
+    var box = document.getElementById("learnBox");
+    if (!box) return;
+    if (!session || !/^nicole\b/i.test(String(session.name || ""))) { box.innerHTML = ""; return; }
+    gatePost({ action: "learnread", token: session.token })
+      .then(function (d) {
+        if (!d || d.status !== "success") { box.innerHTML = ""; return; }
+        var CNAMES = { meetings: "How to Conduct a Meeting", pay: "How Barber Pay Works" };
+        var h = '<div style="font-size:10.5px;letter-spacing:4px;color:var(--gold);margin:22px 0 6px">LEARNING</div>';
+        var people = d.people || {};
+        var names = Object.keys(people);
+        if (!names.length && !(d.wants || []).length) {
+          h += '<p style="color:var(--muted);font-size:13px">No learning yet. When the team starts a course, their progress shows up here.</p>';
+        }
+        names.sort().forEach(function (slug) {
+          var label = slug.charAt(0).toUpperCase() + slug.slice(1);
+          var courses = people[slug] || {};
+          var parts = [];
+          Object.keys(CNAMES).forEach(function (cid) {
+            var wks = courses[cid] || {};
+            var passed = Object.keys(wks).filter(function (wn) { return wks[wn].passed; }).length;
+            if (passed || Object.keys(wks).length) parts.push(CNAMES[cid] + ": " + passed + " of 4 weeks passed");
+          });
+          h += '<div class="urow"><div style="flex:1"><b>' + escapeHtml(label) + '</b> <span style="color:var(--muted);font-size:12.5px">' + escapeHtml(parts.join(" · ") || "hasn’t started") + "</span></div></div>";
+          Object.keys(courses).forEach(function (cid) {
+            var wks = courses[cid] || {};
+            Object.keys(wks).sort().forEach(function (wn) {
+              var w = wks[wn];
+              if (w.line) h += '<p style="color:var(--muted);font-size:12.5px;margin:2px 0 2px 14px">' + escapeHtml(label) + " · " + escapeHtml(CNAMES[cid] || cid) + " · Week " + wn + " line: “" + escapeHtml(w.line) + "”</p>";
+            });
+          });
+        });
+        (d.wants || []).forEach(function (w) {
+          var who = String(w.by || "").split(" ")[0] || "Team";
+          h += '<p style="font-size:13px;margin:6px 0 0">💡 <b>' + escapeHtml(who) + '</b> wants to learn: ' + escapeHtml(w.text) + "</p>";
+        });
+        box.innerHTML = h;
+      })
+      .catch(function () { /* box stays empty until the backend answers */ });
+  }
   // Nicole's Team Logins box on the Admin Dashboard.
   function loadTeamUsers() {
     var box = document.getElementById("usersBox");
