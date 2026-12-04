@@ -44,6 +44,7 @@ h2{font-size:24px;margin-bottom:6px}
   <button class="card" data-go="v-check"><div class="t">Tuesday Check-In</div><div class="d">Walk the shop, check the standard, send it in.</div><span class="chip due">DUE TODAY</span></button>
   <button class="card" data-go="v-growth"><div class="t">Weekly Growth Plan</div><div class="d">Your 1-on-1s and the one number for each barber.</div><span class="chip">THIS WEEK</span></button>
   <button class="card" data-go="v-learn"><div class="t">Learning — Week 1</div><div class="d">The Shape of a Good Meeting. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip due">DUE TUESDAY</span></button>
+  <button class="card" data-go="v-learn2"><div class="t">Learning — Week 2</div><div class="d">Building the Bulletin. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip">COMING NEXT</span></button>
 </div>
 
 <div class="view" id="v-check">
@@ -84,9 +85,27 @@ h2{font-size:24px;margin-bottom:6px}
     <p style="margin-top:12px"><b>Teach the topic, never the person.</b> In the group, you teach the skill. If one barber needs a correction, that's a one-on-one — after the meeting. That's how it stays family.</p>
     <p style="margin-top:12px"><b>Close the loop.</b> Everybody leaves with <b>one thing to practice</b>. And the next meeting opens by checking last month's practice — before anything new.</p>
   </div>
-  <div id="quiz"></div>
-  <button class="bigbtn" id="grade">CHECK MY ANSWERS</button>
-  <div class="result" id="result"></div>
+  <div class="quizbox" id="quiz1"></div>
+  <button class="bigbtn" data-grade="quiz1">CHECK MY ANSWERS</button>
+  <div class="result" id="result-quiz1"></div>
+</div>
+
+<div class="view" id="v-learn2">
+  <button class="back" data-go="v-home">&larr; ALL TASKS</button>
+  <div class="k">LEARNING · WEEK 2 · DUE TUESDAY</div><h2>Building the Bulletin</h2>
+  <div class="lesson">
+    <p>Week 1 gave you the rhythm. This is the habit that makes it work: <b>the bulletin is built all month — never the night before.</b> It has two sources:</p>
+    <ul>
+      <li><b>The numbers.</b> Every week, glance at each barber: products sold, services, rebooks, average ticket. Low once is a bad week. <b>Low two or three weeks in a row is a pattern — and a pattern is a meeting topic.</b></li>
+      <li><b>What you see.</b> A late open. A station left dirty. A client who waited. Write it down <b>the same day</b> — memory lies by Friday, the bulletin doesn't.</li>
+    </ul>
+    <p style="margin-top:16px"><b>Write facts, not feelings.</b> <i>“Tue 12th — Javier, 0 products, 3rd week in a row”</i> is a fact, and it becomes a topic. <i>“Javier doesn't try”</i> is a feeling, and it becomes a fight.</p>
+    <p style="margin-top:12px"><b>The bulletin is private.</b> It's your prep, not a wall of shame. Names live in your notes — the meeting gets the topic, never the person.</p>
+    <p style="margin-top:12px"><b>Five minutes a week.</b> Same time every week: check the numbers, add your lines. When meeting week comes, your agenda is already there — you just pick the top 2 or 3 patterns.</p>
+  </div>
+  <div class="quizbox" id="quiz2"></div>
+  <button class="bigbtn" data-grade="quiz2">CHECK MY ANSWERS</button>
+  <div class="result" id="result-quiz2"></div>
 </div>
 </div>
 <script>
@@ -96,47 +115,59 @@ document.querySelectorAll('[data-go]').forEach(function(b){
     window.scrollTo(0,0);
   });
 });
-var QS = [
+var QUIZZES = {
+quiz1: [
   {q:'When does the meeting update go out?', opts:['The day before the meeting','The 4th week of the month','The morning of the meeting','It doesn\u2019t \u2014 people just show up'], a:1},
   {q:'What goes on the bulletin?', opts:['Only the schedule','Small things and errors, written down as they happen all month','Client complaints only','Inventory counts'], a:1},
   {q:'Manny had 2 upsells all month. In the meeting, you\u2026', opts:['Call him out so he learns','Skip it \u2014 it\u2019s awkward','Teach the whole group how to offer a product at the chair \u2014 his talk is one-on-one, after','Take upsells off his station'], a:2},
   {q:'What does everybody leave the meeting with?', opts:['A warning','One thing to practice before the next meeting','A new schedule','Nothing \u2014 the food was the point'], a:1},
   {q:'How does the NEXT meeting open?', opts:['With brand-new topics','By checking what everybody practiced from last month','With the food order','It doesn\u2019t matter, meetings are separate'], a:1}
-];
-var quiz = document.getElementById('quiz');
-QS.forEach(function(item, qi){
-  var box = document.createElement('div'); box.className = 'qq';
-  var t = document.createElement('div'); t.className = 'qt'; t.textContent = (qi+1) + '. ' + item.q; box.appendChild(t);
-  item.opts.forEach(function(o, oi){
-    var b = document.createElement('button'); b.className = 'opt'; b.textContent = o;
-    b.addEventListener('click', function(){
-      box.querySelectorAll('.opt').forEach(function(x){ x.classList.remove('sel'); });
-      b.classList.add('sel'); b.dataset.pick = '1'; box.dataset.pick = oi;
+],
+quiz2: [
+  {q:'When is the bulletin built?', opts:['The night before the meeting','All month, as things happen','Only when something goes wrong','At the meeting itself'], a:1},
+  {q:'A barber\u2019s product sales are low ONE week. You\u2026', opts:['Confront him right away','Note it and watch \u2014 low two or three weeks in a row is the pattern that becomes a topic','Ignore numbers completely','Put it on the group chat'], a:1},
+  {q:'Which bulletin line is written the right way?', opts:['\u201cJavier doesn\u2019t try anymore\u201d','\u201cTue 12th \u2014 Javier, 0 products, 3rd week in a row\u201d','\u201cJavier was bad again\u201d','\u201cProducts?? Javier??\u201d'], a:1},
+  {q:'A client waits 15 minutes because a station wasn\u2019t ready. When does it go on the bulletin?', opts:['At the end of the month, if you remember it','Never \u2014 it\u2019s too small','The same day, one line, with the date','Only if the client complains'], a:2},
+  {q:'Meeting week arrives. Your agenda comes from\u2026', opts:['Whatever you can think of that morning','The top 2 or 3 patterns on your bulletin','The owner\u2019s last text message','Last month\u2019s agenda, repeated'], a:1}
+]};
+function buildQuiz(id){
+  var box = document.getElementById(id); if (!box) return;
+  QUIZZES[id].forEach(function(item, qi){
+    var q = document.createElement('div'); q.className = 'qq';
+    var t = document.createElement('div'); t.className = 'qt'; t.textContent = (qi+1) + '. ' + item.q; q.appendChild(t);
+    item.opts.forEach(function(o, oi){
+      var b = document.createElement('button'); b.className = 'opt'; b.textContent = o;
+      b.addEventListener('click', function(){
+        q.querySelectorAll('.opt').forEach(function(x){ x.classList.remove('sel'); });
+        b.classList.add('sel'); q.dataset.pick = oi;
+      });
+      q.appendChild(b);
     });
-    box.appendChild(b);
+    box.appendChild(q);
   });
-  quiz.appendChild(box);
-});
-document.getElementById('grade').addEventListener('click', function(){
-  var score = 0, answered = 0;
-  document.querySelectorAll('.qq').forEach(function(box, qi){
-    if (box.dataset.pick !== undefined) { answered++; if (parseInt(box.dataset.pick) === QS[qi].a) score++; }
+}
+buildQuiz('quiz1'); buildQuiz('quiz2');
+document.querySelectorAll('[data-grade]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var id = btn.dataset.grade, box = document.getElementById(id), QS = QUIZZES[id];
+    var score = 0, answered = 0;
+    box.querySelectorAll('.qq').forEach(function(q, qi){
+      if (q.dataset.pick !== undefined) { answered++; if (parseInt(q.dataset.pick) === QS[qi].a) score++; }
+    });
+    var r = document.getElementById('result-' + id);
+    r.style.display = 'block';
+    if (answered < QS.length) {
+      r.className = 'result fail';
+      r.innerHTML = '<div class="sc">' + score + ' / 5</div><p class="note">Answer all 5 questions first.</p>';
+    } else if (score >= 4) {
+      r.className = 'result';
+      r.innerHTML = '<div class="sc">' + score + ' / 5 \u2014 PASSED</div><p class="note">Complete. Nicole can see your score.</p>';
+    } else {
+      r.className = 'result fail';
+      r.innerHTML = '<div class="sc">' + score + ' / 5</div><p class="note">You need 4 of 5. Re-read the lesson and try again.</p>';
+    }
+    r.scrollIntoView({behavior:'smooth'});
   });
-  var r = document.getElementById('result');
-  r.style.display = 'block';
-  if (answered < QS.length) {
-    r.className = 'result fail';
-    r.innerHTML = '<div class="sc">' + score + ' / 5</div><p class="note">Answer all 5 questions first.</p>';
-    return;
-  }
-  if (score >= 4) {
-    r.className = 'result';
-    r.innerHTML = '<div class="sc">' + score + ' / 5 — PASSED</div><p class="note">Week 1 complete. Nicole can see your score.</p>';
-  } else {
-    r.className = 'result fail';
-    r.innerHTML = '<div class="sc">' + score + ' / 5</div><p class="note">You need 4 of 5. Re-read the lesson and try again.</p>';
-  }
-  r.scrollIntoView({behavior:'smooth'});
 });
 </script>
 </body></html>
