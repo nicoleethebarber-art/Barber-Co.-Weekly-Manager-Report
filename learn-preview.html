@@ -1,40 +1,83 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Learning Tab — Preview</title>
+<title>Learning — How to Conduct a Meeting (Preview)</title>
 <style>
 :root{--gold:#C9A227;--gold2:#E3C766;--bg:#050505;--panel:#0D0D0B;--line:#2A2517;--txt:#F2EDE3;--mut:#A79F8C}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--txt);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;padding:22px 16px 60px}
 .wrap{max-width:560px;margin:0 auto}
 .head{display:flex;align-items:center;gap:12px;padding:8px 2px 18px}
-.mono{width:44px;height:44px;border:2px solid var(--gold);border-radius:50%;color:var(--gold);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:700;font-size:17px}
+.mono{width:44px;height:44px;border:2px solid var(--gold);border-radius:50%;color:var(--gold);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:700;font-size:17px;flex:none}
 .head .nm{font-size:17px;font-weight:700;letter-spacing:.5px}
 .head .sb{font-size:11px;letter-spacing:2.5px;color:var(--mut);margin-top:3px}
 .q{font-size:12px;letter-spacing:3.5px;color:var(--gold);margin:14px 2px 14px}
-.card{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:14px;cursor:pointer;color:var(--txt)}
-.card:active{border-color:var(--gold)}
+.card{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:14px;cursor:pointer;color:var(--txt);font-family:inherit}
 .card .t{font-size:20px;font-weight:700}
 .card .d{color:var(--mut);font-size:14px;margin-top:6px;line-height:1.5}
 .chip{display:inline-block;font-size:10.5px;letter-spacing:2px;padding:5px 11px;border-radius:999px;border:1px solid var(--gold);color:var(--gold2);margin-top:12px}
 .chip.due{border-color:#7a2e2e;color:#e88;background:#1a0808}
+.chip.pass{border-color:var(--gold);color:#050505;background:var(--gold);font-weight:700}
+.chip.lock{border-color:var(--line);color:var(--mut)}
 .view{display:none}.view.on{display:block}
-.back{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:9px 18px;font-size:12px;letter-spacing:2px;cursor:pointer;margin-bottom:18px}
+.back{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:9px 18px;font-size:12px;letter-spacing:2px;cursor:pointer;margin-bottom:18px;font-family:inherit}
 h2{font-size:24px;margin-bottom:6px}
 .k{font-size:11px;letter-spacing:3.5px;color:var(--gold);margin-bottom:10px}
-.lesson{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;line-height:1.65;font-size:15px;color:#D8D2C2}
-.lesson b{color:var(--txt)}
-.lesson li{margin:7px 0 7px 18px}
-.qq{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-top:14px}
-.qq .qt{font-size:16px;font-weight:700;margin-bottom:12px}
-.opt{display:block;width:100%;text-align:left;background:#111109;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px 15px;margin-bottom:9px;font-size:14.5px;cursor:pointer}
-.opt.sel{border-color:var(--gold);background:#1C1808}
-.bigbtn{display:block;width:100%;background:var(--gold);color:#050505;border:none;border-radius:14px;padding:16px;font-size:15px;font-weight:800;letter-spacing:2px;cursor:pointer;margin-top:18px}
-.result{display:none;border-radius:18px;padding:24px;margin-top:16px;text-align:center;border:1px solid var(--gold)}
-.result .sc{font-size:44px;font-weight:800;color:var(--gold)}
-.result.fail{border-color:#7a2e2e}.result.fail .sc{color:#e88}
 .note{color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:10px}
-.row{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:9px;background:#111109;font-size:14.5px}
-.pill{font-size:11px;letter-spacing:1.5px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--mut)}
+.circle{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 2px 18px;color:var(--mut);font-size:12.5px;letter-spacing:1.5px}
+.circle b{color:var(--gold2)}
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:11px;overflow:hidden}
+.scard .sh{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;color:var(--txt);padding:17px 18px;cursor:pointer;font-family:inherit}
+.scard .st{font-size:16px;font-weight:700;flex:1;line-height:1.35}
+.scard .ck{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.scard.read .ck{background:var(--gold);color:#050505;border-color:var(--gold)}
+.scard .sb2{display:none;padding:0 18px 18px;color:#D8D2C2;font-size:15px;line-height:1.65}
+.scard.open .sb2{display:block}
+.progress{color:var(--mut);font-size:13px;letter-spacing:1px;margin:2px 2px 14px}
+.bigbtn{display:block;width:100%;background:var(--gold);color:#050505;border:none;border-radius:14px;padding:16px;font-size:15px;font-weight:800;letter-spacing:2px;cursor:pointer;margin-top:18px;font-family:inherit}
+.bigbtn:disabled{background:#26230f;color:var(--mut);cursor:default}
+.ghostbtn{display:block;width:100%;background:none;color:var(--gold2);border:1px solid var(--gold);border-radius:14px;padding:15px;font-size:14px;font-weight:700;letter-spacing:2px;cursor:pointer;margin-top:12px;font-family:inherit}
+.practice{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:20px}
+.practice h3{font-size:17px;margin-bottom:8px}
+.practice .pd{color:var(--mut);font-size:14px;line-height:1.55;margin-bottom:14px}
+.ocard{display:flex;align-items:center;gap:10px;background:#111109;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:9px;font-size:14.5px;line-height:1.45}
+.ocard .mv{display:flex;flex-direction:column;gap:5px;flex:none}
+.ocard .mv button{width:34px;height:28px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--gold2);cursor:pointer;font-size:13px}
+.ocard.right{border-color:var(--gold)}
+.ocard.wrong{border-color:#7a2e2e}
+textarea,input[type=text]{width:100%;background:#111109;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:14px;font-size:15px;font-family:inherit}
+.feedback{display:none;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;font-size:14.5px;line-height:1.6;color:#D8D2C2}
+.feedback.on{display:block}
+.feedback.good{border-color:var(--gold)}
+.sample{display:none;margin-top:12px;color:var(--mut);font-size:14px;line-height:1.6}
+.sample.on{display:block}
+.sample b{color:var(--gold2)}
+.sortline{border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:9px;background:#111109}
+.sortline .sl{font-size:14.5px;line-height:1.45;margin-bottom:10px}
+.sortline .togs{display:flex;gap:8px}
+.tog{flex:1;padding:10px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--mut);font-size:13px;letter-spacing:1.5px;cursor:pointer;font-family:inherit}
+.tog.sel{border-color:var(--gold);color:var(--gold2);background:#1C1808}
+.sortline.right{border-color:var(--gold)}
+.sortline.wrong{border-color:#7a2e2e}
+.quiztop{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.pill{font-size:12px;letter-spacing:1.5px;border:1px solid var(--line);border-radius:999px;padding:7px 13px;color:var(--mut)}
+.pill b{color:var(--gold2)}
+.pill.time b{color:var(--txt);font-size:15px}
+.qtxt{font-size:20px;font-weight:700;line-height:1.4;margin-bottom:16px}
+.atiles{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.atile{background:#111109;border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:16px 14px;font-size:14.5px;line-height:1.45;cursor:pointer;text-align:left;font-family:inherit;min-height:74px}
+.atile .lab{display:block;font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:6px}
+.atile.picked{border-color:var(--gold2)}
+.atile.correct{border-color:var(--gold);background:#1C1808;box-shadow:inset 0 0 0 1px var(--gold)}
+.atile.dim{opacity:.55}
+.why{display:none;border:1px solid var(--line);border-radius:12px;padding:15px 16px;margin-top:14px;font-size:14.5px;line-height:1.6;color:#D8D2C2}
+.why.on{display:block}
+.why .pts{color:var(--gold2);font-weight:700}
+.result{border-radius:18px;padding:26px 22px;margin-top:6px;text-align:center;border:1px solid var(--gold);background:var(--panel)}
+.result .sc{font-size:46px;font-weight:800;color:var(--gold)}
+.result.fail{border-color:#7a2e2e}.result.fail .sc{color:#e88}
+.recap{text-align:left;color:#D8D2C2;font-size:14.5px;line-height:1.7;margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.reopen{text-align:left;margin-top:14px;color:var(--mut);font-size:14px;line-height:1.7}
+.reopen b{color:var(--txt)}
 </style></head>
 <body><div class="wrap">
 <div class="head"><div class="mono">BU</div><div><div class="nm">Juan — Miami (Edgewater)</div><div class="sb">THE BARBERS UNIVERSITY · TEAM</div></div></div>
@@ -43,184 +86,508 @@ h2{font-size:24px;margin-bottom:6px}
   <div class="q">WHAT ARE WE DOING?</div>
   <button class="card" data-go="v-check"><div class="t">Tuesday Check-In</div><div class="d">Walk the shop, check the standard, send it in.</div><span class="chip due">DUE TODAY</span></button>
   <button class="card" data-go="v-growth"><div class="t">Weekly Growth Plan</div><div class="d">Your 1-on-1s and the one number for each barber.</div><span class="chip">THIS WEEK</span></button>
-  <button class="card" data-go="v-learn"><div class="t">Learning — Week 1</div><div class="d">The Shape of a Good Meeting. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip due">DUE TUESDAY</span></button>
-  <button class="card" data-go="v-learn2"><div class="t">Learning — Week 2</div><div class="d">Building the Bulletin. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip">COMING NEXT</span></button>
-  <button class="card" data-go="v-learn3"><div class="t">Learning — Week 3</div><div class="d">Running the Meeting. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip">COMING NEXT</span></button>
-  <button class="card" data-go="v-learn4"><div class="t">Learning — Week 4</div><div class="d">Follow-Through. Short read + 5 questions. Pass with 4 of 5.</div><span class="chip">COMING NEXT</span></button>
+  <button class="card" data-go="v-map"><div class="t">Learning</div><div class="d">How to Conduct a Meeting — a 4-week course. One lesson a week, due Tuesdays.</div><span class="chip due">DUE TUESDAY</span></button>
 </div>
 
 <div class="view" id="v-check">
   <button class="back" data-go="v-home">&larr; ALL TASKS</button>
   <div class="k">TUESDAY CHECK-IN</div><h2>Shop Check — Edgewater</h2>
   <p class="note">The full shop-check form opens here, on its own page — nothing else on it.</p>
-  <div style="margin-top:16px">
-    <div class="row"><span>Stations clean &amp; stocked</span><span class="pill">PASS / ISSUE</span></div>
-    <div class="row"><span>Shampoo bowls — Tuesday Deep Clean</span><span class="pill">PASS / ISSUE</span></div>
-    <div class="row"><span>Front desk &amp; waiting area</span><span class="pill">PASS / ISSUE</span></div>
-  </div>
 </div>
 
 <div class="view" id="v-growth">
   <button class="back" data-go="v-home">&larr; ALL TASKS</button>
   <div class="k">WEEKLY GROWTH PLAN</div><h2>Your barbers, one number each</h2>
   <p class="note">The growth plan form opens here, on its own page.</p>
-  <div style="margin-top:16px">
-    <div class="row"><span>Agustin — rebook rate</span><span class="pill">1-ON-1</span></div>
-    <div class="row"><span>Javier — average ticket</span><span class="pill">1-ON-1</span></div>
-    <div class="row"><span>Lester — retail sales</span><span class="pill">1-ON-1</span></div>
-  </div>
 </div>
 
-<div class="view" id="v-learn">
+<div class="view" id="v-map">
   <button class="back" data-go="v-home">&larr; ALL TASKS</button>
-  <div class="k">LEARNING · WEEK 1 · DUE TUESDAY</div><h2>The Shape of a Good Meeting</h2>
-  <div class="lesson">
-    <p>Our meeting is <b>monthly</b>, and it runs like <b>family, not corporate</b>. Here's the rhythm:</p>
-    <ul>
-      <li><b>Announce it early</b> — the meeting update goes out the 4th week, so everybody plans it in their calendars.</li>
-      <li><b>Block the time</b> — the last 30 minutes before closing are blocked, so the meeting can start.</li>
-      <li><b>Order the food</b> — we eat together. Family style.</li>
-      <li><b>Build your talk list from the numbers</b> — who's not upselling, whose services are low. That tells you what the meeting needs to teach.</li>
-      <li><b>Keep a bulletin all month</b> — every error, every small thing, written down as it happens. By meeting day, your agenda is already built.</li>
-    </ul>
-    <p style="margin-top:16px"><b>See it work:</b> your bulletin says <i>“Manny — 2 upsells all month.”</i> That becomes a meeting topic: <i>how we offer a product at the chair.</i> The number found the topic — nobody got called out.</p>
-    <p style="margin-top:12px"><b>Teach the topic, never the person.</b> In the group, you teach the skill. If one barber needs a correction, that's a one-on-one — after the meeting. That's how it stays family.</p>
-    <p style="margin-top:12px"><b>Close the loop.</b> Everybody leaves with <b>one thing to practice</b>. And the next meeting opens by checking last month's practice — before anything new.</p>
-  </div>
-  <div class="quizbox" id="quiz1"></div>
-  <button class="bigbtn" data-grade="quiz1">CHECK MY ANSWERS</button>
-  <div class="result" id="result-quiz1"></div>
+  <div class="k">LEARNING · COURSE</div><h2>How to Conduct a Meeting</h2>
+  <div class="circle"><b>bulletin</b> → <b>meeting</b> → <b>practice</b> → <b>check</b></div>
+  <div id="tiles"></div>
+  <p class="note" id="locknote" style="display:none">Pass the week before this one first.</p>
 </div>
 
-<div class="view" id="v-learn2">
-  <button class="back" data-go="v-home">&larr; ALL TASKS</button>
-  <div class="k">LEARNING · WEEK 2 · DUE TUESDAY</div><h2>Building the Bulletin</h2>
-  <div class="lesson">
-    <p>Week 1 gave you the rhythm. This is the habit that makes it work: <b>the bulletin is built all month — never the night before.</b> It has two sources:</p>
-    <ul>
-      <li><b>The numbers.</b> Every week, glance at each barber: products sold, services, rebooks, average ticket. Low once is a bad week. <b>Low two or three weeks in a row is a pattern — and a pattern is a meeting topic.</b></li>
-      <li><b>What you see.</b> A late open. A station left dirty. A client who waited. Write it down <b>the same day</b> — memory lies by Friday, the bulletin doesn't.</li>
-    </ul>
-    <p style="margin-top:16px"><b>Write facts, not feelings.</b> <i>“Tue 12th — Javier, 0 products, 3rd week in a row”</i> is a fact, and it becomes a topic. <i>“Javier doesn't try”</i> is a feeling, and it becomes a fight.</p>
-    <p style="margin-top:12px"><b>The bulletin is private.</b> It's your prep, not a wall of shame. Names live in your notes — the meeting gets the topic, never the person.</p>
-    <p style="margin-top:12px"><b>Five minutes a week.</b> Same time every week: check the numbers, add your lines. When meeting week comes, your agenda is already there — you just pick the top 2 or 3 patterns.</p>
-  </div>
-  <div class="quizbox" id="quiz2"></div>
-  <button class="bigbtn" data-grade="quiz2">CHECK MY ANSWERS</button>
-  <div class="result" id="result-quiz2"></div>
-</div>
-
-<div class="view" id="v-learn3">
-  <button class="back" data-go="v-home">&larr; ALL TASKS</button>
-  <div class="k">LEARNING · WEEK 3 · DUE TUESDAY</div><h2>Running the Meeting</h2>
-  <div class="lesson">
-    <p>The meeting is set, the food is ordered, your topics are picked. Here's how the night runs:</p>
-    <ul>
-      <li><b>Eat first.</b> The first minutes are family — plates down, people settle. Business starts when the food does its job.</li>
-      <li><b>Open with wins, then the check.</b> Best numbers, a great review, somebody who leveled up. Then last month's practice: who did theirs?</li>
-      <li><b>One topic at a time.</b> Teach it, don't lecture it — ask the group <i>“how do we handle this?”</i> first, then land the standard.</li>
-      <li><b>Park the side stuff.</b> Schedule fights, personal issues, one person's problem — <i>“that's a one-on-one, after.”</i> The clock is short and the food gets cold.</li>
-      <li><b>End out loud.</b> Before anyone leaves, say the recap: the topics, and who practices what. If it isn't said out loud, it didn't land.</li>
-    </ul>
-  </div>
-  <div class="quizbox" id="quiz3"></div>
-  <button class="bigbtn" data-grade="quiz3">CHECK MY ANSWERS</button>
-  <div class="result" id="result-quiz3"></div>
-</div>
-
-<div class="view" id="v-learn4">
-  <button class="back" data-go="v-home">&larr; ALL TASKS</button>
-  <div class="k">LEARNING · WEEK 4 · DUE TUESDAY</div><h2>Follow-Through</h2>
-  <div class="lesson">
-    <p>The meeting isn't over when the meeting ends. What you do in the weeks after is what makes the next one work:</p>
-    <ul>
-      <li><b>Write the recap the same night.</b> Topics covered + who practices what. If it isn't written, it's forgotten by Friday.</li>
-      <li><b>Catch them doing it right.</b> When you see a barber use what he practiced, say so on the spot. What gets noticed gets repeated.</li>
-      <li><b>Not practicing? Ask before you judge.</b> A private one-on-one, early — maybe he didn't understand it, maybe something's in the way. Asking first fixes more than accusing.</li>
-      <li><b>Check the pattern mid-month.</b> Glance at the numbers: is last month's topic moving? Note what you see on the <b>new</b> bulletin.</li>
-      <li><b>Didn't land? It goes back.</b> A topic that didn't stick goes back on the bulletin — next month you teach it a different way. Nothing dies, it just comes back around.</li>
-    </ul>
-    <p style="margin-top:16px">That's the whole circle: <b>bulletin → meeting → practice → check.</b> Run the circle every month and the shop runs itself a little more each time.</p>
-  </div>
-  <div class="quizbox" id="quiz4"></div>
-  <button class="bigbtn" data-grade="quiz4">CHECK MY ANSWERS</button>
-  <div class="result" id="result-quiz4"></div>
-</div>
+<div class="view" id="v-week"></div>
+<div class="view" id="v-quiz"></div>
+<div class="view" id="v-finish"></div>
+<div class="view" id="v-complete"></div>
 </div>
 <script>
+var WEEKS = [
+{ n:1, title:"The Shape of a Good Meeting",
+  intro:"Our meeting is monthly, and it runs like family, not corporate. Here’s the rhythm:",
+  cards:[
+   ["Announce it early","the meeting update goes out the 4th week, so everybody plans it in their calendars."],
+   ["Block the time","the last 30 minutes before closing are blocked, so the meeting can start."],
+   ["Order the food","we eat together. Family style."],
+   ["Build your talk list from the numbers","who’s not upselling, whose services are low. That tells you what the meeting needs to teach."],
+   ["Keep a bulletin all month","every error, every small thing, written down as it happens. By meeting day, your agenda is already built."],
+   ["See it work:","your bulletin says “Manny — 2 upsells all month.” That becomes a meeting topic: how we offer a product at the chair. The number found the topic — nobody got called out."],
+   ["Teach the topic, never the person.","In the group, you teach the skill. If one barber needs a correction, that’s a one-on-one — after the meeting. That’s how it stays family."],
+   ["Close the loop.","Everybody leaves with one thing to practice. And the next meeting opens by checking last month’s practice — before anything new."]
+  ],
+  quiz:[
+   {q:"When does the meeting update go out?",opts:["The day before the meeting","The 4th week of the month","The morning of the meeting","It doesn’t — people just show up"],a:1,why:"The meeting update goes out the 4th week, so everybody plans it in their calendars.",reopen:["Announce it early"]},
+   {q:"What goes on the bulletin?",opts:["Only the schedule","Small things and errors, written down as they happen all month","Client complaints only","Inventory counts"],a:1,why:"Every error, every small thing, written down as it happens.",reopen:["Keep a bulletin all month"]},
+   {q:"Manny had 2 upsells all month. In the meeting, you…",opts:["Call him out so he learns","Skip it — it’s awkward","Teach the whole group how to offer a product at the chair — his talk is one-on-one, after","Take upsells off his station"],a:2,why:"Teach the topic, never the person. The number found the topic — nobody got called out.",reopen:["See it work:","Teach the topic, never the person."]},
+   {q:"What does everybody leave the meeting with?",opts:["A warning","One thing to practice before the next meeting","A new schedule","Nothing — the food was the point"],a:1,why:"Everybody leaves with one thing to practice.",reopen:["Close the loop."]},
+   {q:"How does the NEXT meeting open?",opts:["With brand-new topics","By checking what everybody practiced from last month","With the food order","It doesn’t matter, meetings are separate"],a:1,why:"The next meeting opens by checking last month’s practice — before anything new.",reopen:["Close the loop."]}
+  ],
+  recap:["The meeting is monthly, and it runs like family, not corporate.","Keep a bulletin all month, and build the talk list from the numbers.","Teach the topic in the group. If one barber needs a correction, that’s one-on-one after the meeting.","Everybody leaves with one thing to practice. The next meeting checks that first, before anything new."],
+  lineLabel:"Your meeting topic"
+},
+{ n:2, title:"Building the Bulletin",
+  intro:"Week 1 gave you the rhythm. This is the habit that makes it work: the bulletin is built all month — never the night before. It has two sources:",
+  cards:[
+   ["The numbers.","Every week, glance at each barber: products sold, services, rebooks, average ticket. Low once is a bad week. Low two or three weeks in a row is a pattern — and a pattern is a meeting topic."],
+   ["What you see.","A late open. A station left dirty. A client who waited. Write it down the same day — memory lies by Friday, the bulletin doesn’t."],
+   ["Write facts, not feelings.","“Tue 12th — Javier, 0 products, 3rd week in a row” is a fact, and it becomes a topic. “Javier doesn’t try” is a feeling, and it becomes a fight."],
+   ["The bulletin is private.","It’s your prep, not a wall of shame. Names live in your notes — the meeting gets the topic, never the person."],
+   ["Five minutes a week.","Same time every week: check the numbers, add your lines. When meeting week comes, your agenda is already there — you just pick the top 2 or 3 patterns."]
+  ],
+  quiz:[
+   {q:"When is the bulletin built?",opts:["The night before the meeting","All month, as things happen","Only when something goes wrong","At the meeting itself"],a:1,why:"The bulletin is built all month — never the night before.",reopen:["the intro","Five minutes a week."]},
+   {q:"A barber’s product sales are low ONE week. You…",opts:["Confront him right away","Note it and watch — low two or three weeks in a row is the pattern that becomes a topic","Ignore numbers completely","Put it on the group chat"],a:1,why:"Low once is a bad week. Low two or three weeks in a row is a pattern — and a pattern is a meeting topic.",reopen:["The numbers."]},
+   {q:"Which bulletin line is written the right way?",opts:["“Javier doesn’t try anymore”","“Tue 12th — Javier, 0 products, 3rd week in a row”","“Javier was bad again”","“Products?? Javier??”"],a:1,why:"Write facts, not feelings. A fact becomes a topic. A feeling becomes a fight.",reopen:["Write facts, not feelings."]},
+   {q:"A client waits 15 minutes because a station wasn’t ready. When does it go on the bulletin?",opts:["At the end of the month, if you remember it","Never — it’s too small","The same day, one line, with the date","Only if the client complains"],a:2,why:"Write it down the same day — memory lies by Friday, the bulletin doesn’t.",reopen:["What you see."]},
+   {q:"Meeting week arrives. Your agenda comes from…",opts:["Whatever you can think of that morning","The top 2 or 3 patterns on your bulletin","The owner’s last text message","Last month’s agenda, repeated"],a:1,why:"Five minutes a week, same time every week. When meeting week comes, your agenda is already there — you just pick the top 2 or 3 patterns.",reopen:["Five minutes a week."]}
+  ],
+  recap:["The bulletin is built all month, never the night before.","Write facts, not feelings, the same day they happen.","The bulletin is private. The meeting gets the topic, never the person.","Five minutes a week, and by meeting week your agenda is already there."],
+  lineLabel:null
+},
+{ n:3, title:"Running the Meeting",
+  intro:"The meeting is set, the food is ordered, your topics are picked. Here’s how the night runs:",
+  cards:[
+   ["Eat first.","The first minutes are family — plates down, people settle. Business starts when the food does its job."],
+   ["Open with wins, then the check.","Best numbers, a great review, somebody who leveled up. Then last month’s practice: who did theirs?"],
+   ["One topic at a time.","Teach it, don’t lecture it — ask the group “how do we handle this?” first, then land the standard."],
+   ["Park the side stuff.","Schedule fights, personal issues, one person’s problem — “that’s a one-on-one, after.” The clock is short and the food gets cold."],
+   ["End out loud.","Before anyone leaves, say the recap: the topics, and who practices what. If it isn’t said out loud, it didn’t land."]
+  ],
+  quiz:[
+   {q:"Everybody sits down. What happens first?",opts:["You open with the biggest problem","You eat — family first, business when people have settled","You read the shop rules out loud","You go straight to the worst number"],a:1,why:"Family first. Once people have settled, business starts when the food does its job.",reopen:["Eat first."]},
+   {q:"After the food, the meeting opens with…",opts:["New rules from the owner","The schedule for next month","Wins — then checking last month’s practice","Complaints from clients"],a:2,why:"Open with wins, then the check. Then last month’s practice: who did theirs?",reopen:["Open with wins, then the check."]},
+   {q:"Two barbers start arguing about the schedule mid-topic. You…",opts:["Let them finish — it’s healthy","Pick a side","Park it: “that’s a one-on-one, after” — and return to the topic","End the meeting early"],a:2,why:"Park the side stuff. The clock is short and the food gets cold.",reopen:["Park the side stuff."]},
+   {q:"Teaching a topic, the best move is…",opts:["Lecture the whole time so nothing is missed","Ask the group how they handle it first, then land the standard","Read your bulletin out loud, word for word","Skip teaching — just assign tasks"],a:1,why:"Teach it, don’t lecture it — ask the group “how do we handle this?” first, then land the standard.",reopen:["One topic at a time."]},
+   {q:"The meeting is over when…",opts:["The food is gone","People stop talking","You’ve said the recap out loud — topics, and who practices what","The shop reopens"],a:2,why:"Before anyone leaves, say the recap out loud. If it isn’t said out loud, it didn’t land.",reopen:["End out loud."]}
+  ],
+  recap:["Eat first. The first minutes are family. Business starts when the food does its job.","Open with wins, then last month’s practice.","One topic at a time — ask the group first, then land the standard.","Park the side stuff for a one-on-one after. End by saying the recap out loud."],
+  lineLabel:null
+},
+{ n:4, title:"Follow-Through",
+  intro:"The meeting isn’t over when the meeting ends. What you do in the weeks after is what makes the next one work:",
+  cards:[
+   ["Write the recap the same night.","Topics covered + who practices what. If it isn’t written, it’s forgotten by Friday."],
+   ["Catch them doing it right.","When you see a barber use what he practiced, say so on the spot. What gets noticed gets repeated."],
+   ["Not practicing? Ask before you judge.","A private one-on-one, early — maybe he didn’t understand it, maybe something’s in the way. Asking first fixes more than accusing."],
+   ["Check the pattern mid-month.","Glance at the numbers: is last month’s topic moving? Note what you see on the new bulletin."],
+   ["Didn’t land? It goes back.","A topic that didn’t stick goes back on the bulletin — next month you teach it a different way. Nothing dies, it just comes back around."]
+  ],
+  afterCards:"That’s the whole circle: bulletin → meeting → practice → check. Run the circle every month and the shop runs itself a little more each time.",
+  quiz:[
+   {q:"The meeting just ended. That same night, you…",opts:["Relax — it went fine","Write the recap: topics covered + who practices what","Text the owner a complaint","Start next month’s bulletin from scratch"],a:1,why:"Write the recap the same night. If it isn’t written, it’s forgotten by Friday.",reopen:["Write the recap the same night."]},
+   {q:"You see a barber doing exactly what he practiced. You…",opts:["Say nothing — it’s his job","Wait for the next meeting to mention it","Say so on the spot — what gets noticed gets repeated","Tell the other barbers to copy him"],a:2,why:"Catch them doing it right. Say so on the spot. What gets noticed gets repeated.",reopen:["Catch them doing it right."]},
+   {q:"A barber isn’t practicing his thing. Your first move?",opts:["Call him out at the next meeting","A private one-on-one, early — ask why before you judge","Give up on the topic","Report him to the owner the same day"],a:1,why:"Ask before you judge. A private one-on-one, early. Asking first fixes more than accusing.",reopen:["Not practicing? Ask before you judge."]},
+   {q:"Mid-month, what do you do with last month’s topic?",opts:["Forget it — new month, new topics","Check the numbers: is the pattern moving? Note it on the new bulletin","Re-teach it at the chair every day","Wait for the owner to ask"],a:1,why:"Check the pattern mid-month. Glance at the numbers: is last month’s topic moving? Note what you see on the new bulletin.",reopen:["Check the pattern mid-month."]},
+   {q:"A topic clearly didn’t land. It…",opts:["Dies — you tried","Goes back on the bulletin, to teach next month a different way","Becomes a rule posted on the wall","Gets blamed on the barber"],a:1,why:"It goes back on the bulletin — next month you teach it a different way. Nothing dies, it just comes back around.",reopen:["Didn’t land? It goes back."]}
+  ],
+  recap:["Write the recap the same night: topics covered + who practices what.","Catch them doing it right, on the spot.","If someone isn’t practicing, ask first, one-on-one.","Check the pattern mid-month. If a topic didn’t land, it goes back on the bulletin.","That’s the whole circle: bulletin → meeting → practice → check."],
+  lineLabel:"Your recap"
+}];
+// ---------- state ----------
+var S = {passed:{}, best:{}, correct:{}, lines:{}};
+try { var raw = localStorage.getItem('bu_learn_v1'); if (raw) S = JSON.parse(raw); } catch(e) {}
+function save(){ try { localStorage.setItem('bu_learn_v1', JSON.stringify(S)); } catch(e) {} }
+var READ = {}, PRAC = {1:{a:false,b:false},2:{done:false},3:{done:false},4:{a:false,b:false}};
+WEEKS.forEach(function(w){ READ[w.n] = {}; });
+
+function show(id){
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('on', v.id === id); });
+  window.scrollTo(0,0);
+}
 document.querySelectorAll('[data-go]').forEach(function(b){
-  b.addEventListener('click', function(){
-    document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('on', v.id === b.dataset.go); });
-    window.scrollTo(0,0);
-  });
+  b.addEventListener('click', function(){ if (b.dataset.go === 'v-map') renderMap(); show(b.dataset.go); });
 });
-var QUIZZES = {
-quiz1: [
-  {q:'When does the meeting update go out?', opts:['The day before the meeting','The 4th week of the month','The morning of the meeting','It doesn\u2019t \u2014 people just show up'], a:1},
-  {q:'What goes on the bulletin?', opts:['Only the schedule','Small things and errors, written down as they happen all month','Client complaints only','Inventory counts'], a:1},
-  {q:'Manny had 2 upsells all month. In the meeting, you\u2026', opts:['Call him out so he learns','Skip it \u2014 it\u2019s awkward','Teach the whole group how to offer a product at the chair \u2014 his talk is one-on-one, after','Take upsells off his station'], a:2},
-  {q:'What does everybody leave the meeting with?', opts:['A warning','One thing to practice before the next meeting','A new schedule','Nothing \u2014 the food was the point'], a:1},
-  {q:'How does the NEXT meeting open?', opts:['With brand-new topics','By checking what everybody practiced from last month','With the food order','It doesn\u2019t matter, meetings are separate'], a:1}
-],
-quiz2: [
-  {q:'When is the bulletin built?', opts:['The night before the meeting','All month, as things happen','Only when something goes wrong','At the meeting itself'], a:1},
-  {q:'A barber\u2019s product sales are low ONE week. You\u2026', opts:['Confront him right away','Note it and watch \u2014 low two or three weeks in a row is the pattern that becomes a topic','Ignore numbers completely','Put it on the group chat'], a:1},
-  {q:'Which bulletin line is written the right way?', opts:['\u201cJavier doesn\u2019t try anymore\u201d','\u201cTue 12th \u2014 Javier, 0 products, 3rd week in a row\u201d','\u201cJavier was bad again\u201d','\u201cProducts?? Javier??\u201d'], a:1},
-  {q:'A client waits 15 minutes because a station wasn\u2019t ready. When does it go on the bulletin?', opts:['At the end of the month, if you remember it','Never \u2014 it\u2019s too small','The same day, one line, with the date','Only if the client complains'], a:2},
-  {q:'Meeting week arrives. Your agenda comes from\u2026', opts:['Whatever you can think of that morning','The top 2 or 3 patterns on your bulletin','The owner\u2019s last text message','Last month\u2019s agenda, repeated'], a:1},
-quiz3: [
-  {q:'Everybody sits down. What happens first?', opts:['You open with the biggest problem','You eat \u2014 family first, business when people have settled','You read the shop rules out loud','You go straight to the worst number'], a:1},
-  {q:'After the food, the meeting opens with\u2026', opts:['New rules from the owner','The schedule for next month','Wins \u2014 then checking last month\u2019s practice','Complaints from clients'], a:2},
-  {q:'Two barbers start arguing about the schedule mid-topic. You\u2026', opts:['Let them finish \u2014 it\u2019s healthy','Pick a side','Park it: \u201cthat\u2019s a one-on-one, after\u201d \u2014 and return to the topic','End the meeting early'], a:2},
-  {q:'Teaching a topic, the best move is\u2026', opts:['Lecture the whole time so nothing is missed','Ask the group how they handle it first, then land the standard','Read your bulletin out loud, word for word','Skip teaching \u2014 just assign tasks'], a:1},
-  {q:'The meeting is over when\u2026', opts:['The food is gone','People stop talking','You\u2019ve said the recap out loud \u2014 topics, and who practices what','The shop reopens'], a:2}
-],
-quiz4: [
-  {q:'The meeting just ended. That same night, you\u2026', opts:['Relax \u2014 it went fine','Write the recap: topics covered + who practices what','Text the owner a complaint','Start next month\u2019s bulletin from scratch'], a:1},
-  {q:'You see a barber doing exactly what he practiced. You\u2026', opts:['Say nothing \u2014 it\u2019s his job','Wait for the next meeting to mention it','Say so on the spot \u2014 what gets noticed gets repeated','Tell the other barbers to copy him'], a:2},
-  {q:'A barber isn\u2019t practicing his thing. Your first move?', opts:['Call him out at the next meeting','A private one-on-one, early \u2014 ask why before you judge','Give up on the topic','Report him to the owner the same day'], a:1},
-  {q:'Mid-month, what do you do with last month\u2019s topic?', opts:['Forget it \u2014 new month, new topics','Check the numbers: is the pattern moving? Note it on the new bulletin','Re-teach it at the chair every day','Wait for the owner to ask'], a:1},
-  {q:'A topic clearly didn\u2019t land. It\u2026', opts:['Dies \u2014 you tried','Goes back on the bulletin, to teach next month a different way','Becomes a rule posted on the wall','Gets blamed on the barber'], a:1}
-]
-]};
-function buildQuiz(id){
-  var box = document.getElementById(id); if (!box) return;
-  QUIZZES[id].forEach(function(item, qi){
-    var q = document.createElement('div'); q.className = 'qq';
-    var t = document.createElement('div'); t.className = 'qt'; t.textContent = (qi+1) + '. ' + item.q; q.appendChild(t);
-    item.opts.forEach(function(o, oi){
-      var b = document.createElement('button'); b.className = 'opt'; b.textContent = o;
-      b.addEventListener('click', function(){
-        q.querySelectorAll('.opt').forEach(function(x){ x.classList.remove('sel'); });
-        b.classList.add('sel'); q.dataset.pick = oi;
-      });
-      q.appendChild(b);
+function shuffle(arr){ var a = arr.slice(); for (var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+// ---------- course map ----------
+function unlocked(n){ return n === 1 || !!S.passed[n-1]; }
+function renderMap(){
+  var t = document.getElementById('tiles'); t.innerHTML = '';
+  WEEKS.forEach(function(w){
+    var st, chip;
+    if (S.passed[w.n]) { st = 'Passed'; chip = '<span class="chip pass">PASSED ✓</span>'; }
+    else if (unlocked(w.n)) { st = 'Open'; chip = '<span class="chip due">OPEN · DUE TUESDAY</span>'; }
+    else { st = 'Locked'; chip = '<span class="chip lock">LOCKED · DUE TUESDAY</span>'; }
+    var b = document.createElement('button'); b.className = 'card';
+    b.innerHTML = '<div class="t">Week ' + w.n + ' — ' + esc(w.title) + '</div>' + chip;
+    b.addEventListener('click', function(){
+      if (!unlocked(w.n) && !S.passed[w.n]) {
+        var ln = document.getElementById('locknote'); ln.style.display = 'block';
+        setTimeout(function(){ ln.style.display = 'none'; }, 2600);
+        return;
+      }
+      openWeek(w.n);
     });
-    box.appendChild(q);
+    t.appendChild(b);
   });
 }
-buildQuiz('quiz1'); buildQuiz('quiz2'); buildQuiz('quiz3'); buildQuiz('quiz4');
-document.querySelectorAll('[data-grade]').forEach(function(btn){
-  btn.addEventListener('click', function(){
-    var id = btn.dataset.grade, box = document.getElementById(id), QS = QUIZZES[id];
-    var score = 0, answered = 0;
-    box.querySelectorAll('.qq').forEach(function(q, qi){
-      if (q.dataset.pick !== undefined) { answered++; if (parseInt(q.dataset.pick) === QS[qi].a) score++; }
+
+// ---------- week view ----------
+var curWeek = null;
+function openWeek(n){
+  curWeek = WEEKS[n-1];
+  var v = document.getElementById('v-week');
+  var html = '<button class="back" id="wk-back">&larr; COURSE MAP</button>' +
+    '<div class="k">LEARNING · WEEK ' + n + ' · DUE TUESDAY</div><h2>' + esc(curWeek.title) + '</h2>' +
+    '<p class="note" style="color:#D8D2C2;font-size:15px;margin-bottom:16px">' + esc(curWeek.intro) + '</p>' +
+    '<div class="progress" id="wk-prog"></div><div id="wk-cards"></div>';
+  if (curWeek.afterCards) html += '<p class="note" style="color:#D8D2C2;font-size:15px">' + esc(curWeek.afterCards) + '</p>';
+  html += '<div id="wk-practice"></div>' +
+    '<button class="bigbtn" id="wk-quiz" disabled>START THE QUIZ</button>' +
+    '<p class="note" id="wk-quiz-note">Read every card and finish the practice to unlock the quiz.</p>';
+  v.innerHTML = html;
+  document.getElementById('wk-back').addEventListener('click', function(){ renderMap(); show('v-map'); });
+  renderCards(); renderPractice(); updateQuizGate();
+  show('v-week');
+}
+function renderCards(){
+  var box = document.getElementById('wk-cards'); box.innerHTML = '';
+  curWeek.cards.forEach(function(c, i){
+    var d = document.createElement('div'); d.className = 'scard' + (READ[curWeek.n][i] ? ' read' : '');
+    d.innerHTML = '<button class="sh"><span class="st">' + esc(c[0]) + '</span><span class="ck">' + (READ[curWeek.n][i] ? '✓' : '') + '</span></button>' +
+      '<div class="sb2"><b>' + esc(c[0]) + '</b> ' + esc(c[1]) + '</div>';
+    d.querySelector('.sh').addEventListener('click', function(){
+      d.classList.toggle('open');
+      if (!READ[curWeek.n][i]) { READ[curWeek.n][i] = true; d.classList.add('read'); d.querySelector('.ck').textContent = '✓'; }
+      updateProgress(); updateQuizGate();
     });
-    var r = document.getElementById('result-' + id);
-    r.style.display = 'block';
-    if (answered < QS.length) {
-      r.className = 'result fail';
-      r.innerHTML = '<div class="sc">' + score + ' / 5</div><p class="note">Answer all 5 questions first.</p>';
-    } else if (score >= 4) {
-      r.className = 'result';
-      r.innerHTML = '<div class="sc">' + score + ' / 5 \u2014 PASSED</div><p class="note">Complete. Nicole can see your score.</p>';
-    } else {
-      r.className = 'result fail';
-      r.innerHTML = '<div class="sc">' + score + ' / 5</div><p class="note">You need 4 of 5. Re-read the lesson and try again.</p>';
-    }
-    r.scrollIntoView({behavior:'smooth'});
+    box.appendChild(d);
   });
-});
+  updateProgress();
+}
+function updateProgress(){
+  var total = curWeek.cards.length, done = 0;
+  curWeek.cards.forEach(function(c, i){ if (READ[curWeek.n][i]) done++; });
+  var p = document.getElementById('wk-prog'); if (p) p.textContent = done + ' of ' + total + ' read';
+}
+function practiceComplete(){
+  var p = PRAC[curWeek.n];
+  return Object.keys(p).every(function(k){ return p[k]; });
+}
+function updateQuizGate(){
+  var total = curWeek.cards.length, done = 0;
+  curWeek.cards.forEach(function(c, i){ if (READ[curWeek.n][i]) done++; });
+  var btn = document.getElementById('wk-quiz'); if (!btn) return;
+  var ok = (done === total) && practiceComplete();
+  btn.disabled = !ok;
+  btn.textContent = S.passed[curWeek.n] ? 'START THE QUIZ — BEAT YOUR BEST' : 'START THE QUIZ';
+  document.getElementById('wk-quiz-note').style.display = ok ? 'none' : 'block';
+  if (ok) btn.onclick = function(){ startQuiz(curWeek.n); };
+}
+// ---------- practice ----------
+function renderPractice(){
+  var box = document.getElementById('wk-practice'); box.innerHTML = '';
+  if (curWeek.n === 1) {
+    box.appendChild(orderPractice({ key:'a', heading:'Put the month in order',
+      desc:'These are the steps across the month. Move them into the order they happen, from the start of the month to the next meeting. Then tap Check.',
+      items:["Keep a bulletin all month. Write every error and small thing as it happens.","In the 4th week, send the meeting update so everybody puts it on the calendar.","Before the meeting: block the last 30 minutes before closing, and order the food.","Everyone leaves with one thing to practice.","The next meeting opens by checking last month’s practice, before anything new."],
+      judge:function(order){
+        if (order.every(function(v,i){ return v === i; })) return { ok:true, msg:"That’s the rhythm. The month builds the meeting. The meeting sets the practice. The next meeting checks it. By meeting day, the bulletin and the numbers have already built your talk list." };
+        var notes = [];
+        if (order[0] !== 0) notes.push("Start with the bulletin. You write things down all month, long before meeting day.");
+        if (order.indexOf(1) !== 1) notes.push("The meeting update goes out the 4th week, after you’ve been keeping the bulletin, so everybody can plan.");
+        if (order.indexOf(2) !== 2) notes.push("Before the meeting starts, the last 30 minutes before closing are blocked and the food is ordered.");
+        if (order.indexOf(3) !== 3 || order.indexOf(4) !== 4) notes.push("Everyone leaves with one thing to practice. You check that practice at the start of the next meeting, not this one.");
+        return { ok:false, notes:notes };
+      }}));
+    box.appendChild(writePractice({ key:'b', heading:'Write it yourself',
+      desc:'The bulletin says: “Manny — 2 upsells all month.” Write the meeting topic you’ll teach the group. One line. Do not use anyone’s name.',
+      sample:'How we offer a product at the chair.',
+      judge:function(text){
+        var t = text.toLowerCase(), w = text.trim().split(/\s+/).filter(Boolean).length;
+        if (w < 4) return { ok:false, msg:"Give it a little more. Write the skill the whole team will practice." };
+        if (t.indexOf('manny') >= 0 || t.indexOf('javier') >= 0 || t.indexOf('his upsells') >= 0 || t.indexOf('why he') >= 0) return { ok:false, msg:"Close — but leave the name out. Teach the skill, not the person. Try again." };
+        var blame = ['why didn’t',"why didn't",'who isn’t',"who isn't",'who didn’t',"who didn't",'call out','called out','his fault','their fault','get it together','only had'];
+        for (var i=0;i<blame.length;i++) if (t.indexOf(blame[i]) >= 0) return { ok:false, msg:"The number found the topic. Write it as something the whole team will practice, not a correction of one person." };
+        var skill = ['product','products','upsell','upselling','offer','offering','chair'], has = false;
+        skill.forEach(function(s){ if (t.indexOf(s) >= 0) has = true; });
+        if (!has) return { ok:false, msg:"Name the skill you’ll teach — for example, how we offer a product at the chair." };
+        return { ok:true, msg:"Yes. The number found the topic, and nobody got called out." };
+      }, saveTo:1 }));
+  }
+  if (curWeek.n === 2) box.appendChild(sortPractice());
+  if (curWeek.n === 3) box.appendChild(scenarioPractice());
+  if (curWeek.n === 4) {
+    box.appendChild(orderPractice({ key:'a', heading:'The whole circle',
+      desc:'Move these into the order they run, then tap Check.',
+      items:["bulletin","meeting","practice","check"],
+      judge:function(order){
+        if (order.every(function(v,i){ return v === i; })) return { ok:true, msg:"That’s the whole circle. Run it every month and the shop runs itself a little more each time." };
+        return { ok:false, notes:["The circle is bulletin → meeting → practice → check. The bulletin builds the meeting. The meeting sets the practice. Then you check. Try again."] };
+      }}));
+    box.appendChild(writePractice({ key:'b', heading:'Write the recap',
+      desc:'The meeting just ended. Write tonight’s recap in one line: the topics, and who practices what.',
+      sample:'Topics covered + who practices what.',
+      judge:function(text){
+        var t = text.toLowerCase(), w = text.trim().split(/\s+/).filter(Boolean).length;
+        if (w < 4) return { ok:false, msg:"Give it a little more. Write the topics, and who practices what." };
+        var blame = ['call out','called out','his fault','their fault','doesn’t try',"doesn't try",'get it together','manny doesn’t','javier doesn’t'];
+        for (var i=0;i<blame.length;i++) if (t.indexOf(blame[i]) >= 0) return { ok:false, msg:"The recap is topics and practice, not a correction of one person. Try again." };
+        var hasTopic = (t.indexOf('topic') >= 0), hasPrac = (t.indexOf('practice') >= 0 || t.indexOf('practices') >= 0 || t.indexOf('practiced') >= 0 || t.indexOf('practicing') >= 0);
+        if (!hasTopic && !hasPrac) return { ok:false, msg:"Name both pieces: the topics you covered, and who practices what." };
+        if (hasTopic && !hasPrac) return { ok:false, msg:"You have the topics. Add who practices what." };
+        if (!hasTopic && hasPrac) return { ok:false, msg:"You have the practice. Add the topics you covered." };
+        return { ok:true, msg:"Yes. If it isn’t written the same night, it’s forgotten by Friday." };
+      }, saveTo:4 }));
+  }
+}
+function markDone(key){
+  PRAC[curWeek.n][key] = true; save(); updateQuizGate();
+}
+function orderPractice(cfg){
+  var wrap = document.createElement('div'); wrap.className = 'practice';
+  var order = shuffle(cfg.items.map(function(_, i){ return i; }));
+  if (order.every(function(v,i){ return v === i; })) order.reverse();
+  wrap.innerHTML = '<h3>' + esc(cfg.heading) + '</h3><div class="pd">' + esc(cfg.desc) + '</div><div class="olist"></div>' +
+    '<button class="bigbtn" style="margin-top:8px">CHECK</button><div class="feedback"></div>';
+  var list = wrap.querySelector('.olist'), fb = wrap.querySelector('.feedback');
+  function draw(){
+    list.innerHTML = '';
+    order.forEach(function(itemIdx, pos){
+      var row = document.createElement('div'); row.className = 'ocard'; row.dataset.pos = pos;
+      row.innerHTML = '<div style="flex:1">' + esc(cfg.items[itemIdx]) + '</div><div class="mv"><button data-mv="-1">▲</button><button data-mv="1">▼</button></div>';
+      row.querySelectorAll('[data-mv]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var np = pos + parseInt(b.dataset.mv);
+          if (np < 0 || np >= order.length) return;
+          var t = order[pos]; order[pos] = order[np]; order[np] = t;
+          row.className = 'ocard'; draw();
+        });
+      });
+      list.appendChild(row);
+    });
+  }
+  draw();
+  wrap.querySelector('.bigbtn').addEventListener('click', function(){
+    var res = cfg.judge(order);
+    list.querySelectorAll('.ocard').forEach(function(row, pos){ row.classList.add(order[pos] === pos ? 'right' : 'wrong'); });
+    fb.className = 'feedback on' + (res.ok ? ' good' : '');
+    fb.innerHTML = res.ok ? esc(res.msg) : (res.notes || [res.msg]).map(esc).join('<br><br>');
+    if (res.ok) markDone(cfg.key);
+  });
+  return wrap;
+}
+function writePractice(cfg){
+  var wrap = document.createElement('div'); wrap.className = 'practice';
+  wrap.innerHTML = '<h3>' + esc(cfg.heading) + '</h3><div class="pd">' + esc(cfg.desc) + '</div>' +
+    '<textarea rows="2" placeholder="Write one line…"></textarea>' +
+    '<button class="bigbtn" style="margin-top:12px">CHECK MY ANSWER</button><div class="feedback"></div>' +
+    '<div class="sample">Sample answer: <b></b></div>';
+  var ta = wrap.querySelector('textarea'), fb = wrap.querySelector('.feedback'), sm = wrap.querySelector('.sample');
+  sm.querySelector('b').textContent = cfg.sample;
+  wrap.querySelector('.bigbtn').addEventListener('click', function(){
+    var res = cfg.judge(ta.value || '');
+    fb.className = 'feedback on' + (res.ok ? ' good' : '');
+    fb.textContent = res.msg;
+    if (res.ok) { sm.classList.add('on'); if (cfg.saveTo) { S.lines[cfg.saveTo] = ta.value.trim(); save(); } markDone(cfg.key); }
+  });
+  return wrap;
+}
+function sortPractice(){
+  var lines = [
+    {t:"Tue 12th — Javier, 0 products, 3rd week in a row", fact:true},
+    {t:"Manny — 2 upsells all month", fact:true},
+    {t:"Tue 12th — a client waited 15 minutes because a station wasn’t ready", fact:true},
+    {t:"Mon 8th — station left dirty at close", fact:true},
+    {t:"Wed 3rd — late open", fact:true},
+    {t:"Javier doesn’t try", fact:false},
+    {t:"Javier doesn’t try anymore", fact:false},
+    {t:"Javier was bad again", fact:false}
+  ];
+  var wrap = document.createElement('div'); wrap.className = 'practice';
+  wrap.innerHTML = '<h3>Fact or Feeling</h3><div class="pd">Sort each line into Fact or Feeling. Then tap Check.</div><div class="slist"></div>' +
+    '<button class="bigbtn" style="margin-top:8px">CHECK</button><div class="feedback"></div>';
+  var list = wrap.querySelector('.slist'), fb = wrap.querySelector('.feedback');
+  var picks = {};
+  shuffle(lines.map(function(_, i){ return i; })).forEach(function(li){
+    var row = document.createElement('div'); row.className = 'sortline'; row.dataset.li = li;
+    row.innerHTML = '<div class="sl">' + esc(lines[li].t) + '</div><div class="togs"><button class="tog" data-side="fact">FACT</button><button class="tog" data-side="feel">FEELING</button></div>';
+    row.querySelectorAll('.tog').forEach(function(b){
+      b.addEventListener('click', function(){
+        row.querySelectorAll('.tog').forEach(function(x){ x.classList.remove('sel'); });
+        b.classList.add('sel'); picks[li] = (b.dataset.side === 'fact'); row.classList.remove('right','wrong');
+      });
+    });
+    list.appendChild(row);
+  });
+  wrap.querySelector('.bigbtn').addEventListener('click', function(){
+    var wrongFact = false, wrongFeel = false, allRight = true;
+    list.querySelectorAll('.sortline').forEach(function(row){
+      var li = parseInt(row.dataset.li), want = lines[li].fact, got = picks[li];
+      var ok = (got === want);
+      if (!ok) { allRight = false; if (want) wrongFact = true; else wrongFeel = true; }
+      row.classList.add(ok ? 'right' : 'wrong');
+    });
+    fb.className = 'feedback on' + (allRight ? ' good' : '');
+    if (allRight) { fb.textContent = "Yes. Facts become topics. Feelings become fights. Write the fact, with the date."; markDone('done'); }
+    else {
+      var notes = [];
+      if (wrongFact) notes.push("That’s a fact — a date, a name in your notes, and what happened. It can become a topic.");
+      if (wrongFeel) notes.push("That’s a feeling. “Doesn’t try” or “was bad” becomes a fight. Write what you saw, not what you felt.");
+      fb.innerHTML = notes.map(esc).join('<br><br>');
+    }
+  });
+  return wrap;
+}
+function scenarioPractice(){
+  var choices = [
+    {k:'A', t:"Let them finish — it’s healthy.", fb:"Not this one. The clock is short and the food gets cold. Park the side stuff and come back to the topic."},
+    {k:'B', t:"Pick a side.", fb:"Not this one. A schedule fight is one person’s problem, not this topic. Don’t take a side in the group."},
+    {k:'C', t:"Park it: “that’s a one-on-one, after” — and return to the topic.", fb:"Yes. Schedule fights, personal issues, one person’s problem — “that’s a one-on-one, after.” Then go back to the topic."},
+    {k:'D', t:"End the meeting early.", fb:"Not this one. You still have a topic to teach and a recap to say out loud. Park the argument, don’t end the meeting."}
+  ];
+  var wrap = document.createElement('div'); wrap.className = 'practice';
+  wrap.innerHTML = '<h3>Mid-topic</h3><div class="pd">Two barbers start arguing about the schedule mid-topic. What do you do?</div><div class="slist"></div><div class="feedback"></div><div class="feedback" data-recap="1"></div>';
+  var list = wrap.querySelector('.slist'), fb = wrap.querySelector('.feedback'), recap = wrap.querySelector('[data-recap]');
+  shuffle(choices.map(function(_, i){ return i; })).forEach(function(ci){
+    var c = choices[ci];
+    var b = document.createElement('button'); b.className = 'atile'; b.style.width = '100%'; b.style.marginBottom = '9px'; b.style.minHeight = '0';
+    b.innerHTML = '<span class="lab">' + c.k + '</span>' + esc(c.t);
+    b.addEventListener('click', function(){
+      fb.className = 'feedback on' + (c.k === 'C' ? ' good' : '');
+      fb.textContent = c.fb;
+      recap.className = 'feedback on';
+      recap.innerHTML = choices.filter(function(x){ return x.k !== c.k; }).map(function(x){ return '<b>' + x.k + '. ' + esc(x.t) + '</b><br>' + esc(x.fb); }).join('<br><br>');
+      if (c.k === 'C') markDone('done');
+    });
+    list.appendChild(b);
+  });
+  return wrap;
+}
+// ---------- quiz ----------
+var Q = null;
+function startQuiz(n){
+  Q = { week: WEEKS[n-1], qi: 0, points: 0, streak: 0, correct: 0, missed: [], timer: null, secs: 20, answered: false };
+  renderQ();
+  show('v-quiz');
+}
+function renderQ(){
+  var v = document.getElementById('v-quiz'), item = Q.week.quiz[Q.qi];
+  var order = shuffle(item.opts.map(function(_, i){ return i; }));
+  var labels = ['A','B','C','D'];
+  var html = '<div class="k">WEEK ' + Q.week.n + ' · QUIZ · QUESTION ' + (Q.qi+1) + ' OF 5</div>' +
+    '<div class="quiztop"><span class="pill">POINTS <b id="q-pts">' + Q.points + '</b></span>' +
+    '<span class="pill">STREAK <b id="q-stk">' + Q.streak + '</b></span>' +
+    '<span class="pill time">TIME <b id="q-time">20</b></span></div>' +
+    '<div class="qtxt">' + esc(item.q) + '</div><div class="atiles">';
+  order.forEach(function(oi, pos){
+    html += '<button class="atile" data-oi="' + oi + '"><span class="lab">' + labels[pos] + '</span>' + esc(item.opts[oi]) + '</button>';
+  });
+  html += '</div><div class="why" id="q-why"></div><button class="bigbtn" id="q-next" style="display:none">CONTINUE</button>';
+  v.innerHTML = html;
+  Q.answered = false; Q.secs = 20;
+  v.querySelectorAll('.atile').forEach(function(tile){
+    tile.addEventListener('click', function(){ answer(parseInt(tile.dataset.oi), tile, false); });
+  });
+  document.getElementById('q-next').addEventListener('click', function(){
+    Q.qi++;
+    if (Q.qi < 5) renderQ(); else finishQuiz();
+  });
+  clearInterval(Q.timer);
+  Q.timer = setInterval(function(){
+    Q.secs -= 0.2;
+    var el = document.getElementById('q-time');
+    if (el) el.textContent = Math.max(0, Math.ceil(Q.secs));
+    if (Q.secs <= 0) { clearInterval(Q.timer); answer(-1, null, true); }
+  }, 200);
+}
+function answer(oi, tile, timeout){
+  if (Q.answered) return;
+  Q.answered = true;
+  clearInterval(Q.timer);
+  var item = Q.week.quiz[Q.qi], v = document.getElementById('v-quiz');
+  var right = (!timeout && oi === item.a);
+  var gained = 0;
+  if (right) {
+    Q.correct++;
+    Q.streak++;
+    var speed = Math.min(500, 25 * Math.max(0, Math.ceil(Q.secs)));
+    var streakBonus = Q.streak >= 2 ? Math.min(200, (Q.streak - 1) * 50) : 0;
+    gained = 500 + speed + streakBonus;
+    Q.points += gained;
+  } else {
+    Q.streak = 0;
+    Q.missed.push(Q.qi);
+  }
+  v.querySelectorAll('.atile').forEach(function(t){
+    if (parseInt(t.dataset.oi) === item.a) t.classList.add('correct');
+    else if (t === tile) t.classList.add('picked');
+    else t.classList.add('dim');
+  });
+  document.getElementById('q-pts').textContent = Q.points;
+  document.getElementById('q-stk').textContent = Q.streak;
+  var why = document.getElementById('q-why');
+  why.className = 'why on';
+  if (timeout) why.innerHTML = 'Take your time — here’s why.<br><br>' + esc(item.why);
+  else if (right) why.innerHTML = '<span class="pts">+' + gained + ' points</span> · streak ' + Q.streak + '<br><br>' + esc(item.why);
+  else why.innerHTML = 'Try again next time.<br><br>' + esc(item.why);
+  document.getElementById('q-next').style.display = 'block';
+}
+function finishQuiz(){
+  var n = Q.week.n, passed = Q.correct >= 4;
+  var prevBest = S.best[n] || 0;
+  var newBest = Math.max(prevBest, Q.points);
+  var bestMsg;
+  if (Q.points >= prevBest) bestMsg = 'New personal best: ' + Q.points + '.';
+  else bestMsg = 'Your best on this week is still ' + prevBest + ' — you can try again later to beat it.';
+  S.best[n] = newBest;
+  if (passed && Q.correct > (S.correct[n] || 0)) S.correct[n] = Q.correct;
+  save();
+  var v = document.getElementById('v-finish');
+  var html = '<div class="k">LEARNING · WEEK ' + n + '</div><h2>You finished Week ' + n + '.</h2>' +
+    '<div class="result' + (passed ? '' : ' fail') + '"><div class="sc">' + Q.points + '</div>' +
+    '<p class="note" style="color:var(--txt);font-size:16px">' + Q.correct + ' of 5 correct' + (passed ? ' · <b>PASSED</b>' : '') + '</p>' +
+    '<p class="note">' + esc(bestMsg) + '</p>';
+  if (Q.week.lineLabel && S.lines[n]) html += '<p class="note" style="color:var(--txt)">' + esc(Q.week.lineLabel) + ': ' + esc(S.lines[n]) + '</p>';
+  html += '<div class="recap">' + Q.week.recap.map(esc).join('<br>') + '</div></div>';
+  if (passed) {
+    html += '<button class="bigbtn" id="f-done">MARK WEEK ' + n + ' COMPLETE</button>';
+  } else {
+    var titles = [];
+    Q.missed.forEach(function(mi){ Q.week.quiz[mi].reopen.forEach(function(t){ if (titles.indexOf(t) < 0) titles.push(t); }); });
+    html += '<div class="reopen">Reopen these cards, then retake:<br>' + titles.map(function(t){ return '<b>· ' + esc(t) + '</b>'; }).join('<br>') + '</div>' +
+      '<button class="bigbtn" id="f-done">REVIEW AND RETAKE</button>';
+  }
+  v.innerHTML = html;
+  document.getElementById('f-done').addEventListener('click', function(){
+    if (passed) {
+      S.passed[n] = true; save();
+      if (n === 4) { renderComplete(); show('v-complete'); }
+      else { renderMap(); show('v-map'); }
+    } else {
+      openWeek(n);
+    }
+  });
+  show('v-finish');
+}
+function renderComplete(){
+  var v = document.getElementById('v-complete');
+  var html = '<div class="k">LEARNING · COURSE</div><h2>You finished How to Conduct a Meeting.</h2>' +
+    '<div class="circle" style="font-size:15px;margin-top:14px"><b>bulletin ✓</b> → <b>meeting ✓</b> → <b>practice ✓</b> → <b>check ✓</b></div>' +
+    '<p class="note" style="color:#D8D2C2;font-size:15px">Run the circle every month and the shop runs itself a little more each time.</p>';
+  WEEKS.forEach(function(w){
+    html += '<div class="ocard" style="margin-top:10px"><div style="flex:1"><b>Week ' + w.n + ' — ' + esc(w.title) + '</b><br><span style="color:var(--mut);font-size:13.5px">' + (S.correct[w.n] || 0) + ' of 5 · Passed · best ' + (S.best[w.n] || 0) + ' points</span></div><span class="ck" style="width:26px;height:26px;border-radius:50%;background:var(--gold);color:#050505;display:flex;align-items:center;justify-content:center">✓</span></div>';
+  });
+  if (S.lines[1]) html += '<p class="note" style="color:var(--txt)">Your meeting topic: ' + esc(S.lines[1]) + '</p>';
+  if (S.lines[4]) html += '<p class="note" style="color:var(--txt)">Your recap: ' + esc(S.lines[4]) + '</p>';
+  html += '<button class="bigbtn" id="c-map">BACK TO THE COURSE MAP</button>';
+  v.innerHTML = html;
+  document.getElementById('c-map').addEventListener('click', function(){ renderMap(); show('v-map'); });
+}
+renderMap();
 </script>
 </body></html>
