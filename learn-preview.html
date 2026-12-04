@@ -86,7 +86,7 @@ textarea,input[type=text]{width:100%;background:#111109;border:1px solid var(--l
   <div class="q">WHAT ARE WE DOING?</div>
   <button class="card" data-go="v-check"><div class="t">Tuesday Check-In</div><div class="d">Walk the shop, check the standard, send it in.</div><span class="chip due">DUE TODAY</span></button>
   <button class="card" data-go="v-growth"><div class="t">Weekly Growth Plan</div><div class="d">Your 1-on-1s and the one number for each barber.</div><span class="chip">THIS WEEK</span></button>
-  <button class="card" data-go="v-map"><div class="t">Learning</div><div class="d">How to Conduct a Meeting — a 4-week course. One lesson a week, due Tuesdays.</div><span class="chip due">DUE TUESDAY</span></button>
+  <button class="card" data-go="v-courses"><div class="t">Learning</div><div class="d">Your courses. One lesson a week, due Tuesdays.</div><span class="chip due">DUE TUESDAY</span></button>
 </div>
 
 <div class="view" id="v-check">
@@ -99,6 +99,25 @@ textarea,input[type=text]{width:100%;background:#111109;border:1px solid var(--l
   <button class="back" data-go="v-home">&larr; ALL TASKS</button>
   <div class="k">WEEKLY GROWTH PLAN</div><h2>Your barbers, one number each</h2>
   <p class="note">The growth plan form opens here, on its own page.</p>
+</div>
+
+
+<div class="view" id="v-courses">
+  <button class="back" data-go="v-home">&larr; ALL TASKS</button>
+  <div class="k">LEARNING</div><h2>Your courses</h2>
+  <p class="note" style="margin-bottom:16px">One course at a time. Finish a course to open the next.</p>
+  <button class="card" data-go="v-map"><div class="t">Course 1 — How to Conduct a Meeting</div><div class="d">The monthly circle: bulletin → meeting → practice → check.</div><span class="chip due">START HERE</span></button>
+  <button class="card" data-go="v-course2"><div class="t">Course 2 — What a Manager Does</div><div class="d">The job itself: what you own every day, every week — and the lines you don't cross.</div><span class="chip lock">BEING BUILT</span></button>
+</div>
+
+<div class="view" id="v-course2">
+  <button class="back" data-go="v-courses">&larr; COURSES</button>
+  <div class="k">LEARNING · COURSE 2</div><h2>What a Manager Does</h2>
+  <p class="note" style="color:#D8D2C2;font-size:15px;margin-bottom:16px">The job itself — what a manager owns at the shop, and what stays with the owner.</p>
+  <button class="card"><div class="t">Week 1 — The Job in One Picture</div><div class="d">What you own: the standard, the numbers, the people, the shop. What stays with the owner.</div><span class="chip lock">LOCKED</span></button>
+  <button class="card"><div class="t">Week 2 — The Daily Rhythm</div><div class="d">Open strong, run the day, close the money: the Daily Summary before close, every service charged the same day.</div><span class="chip lock">LOCKED</span></button>
+  <button class="card"><div class="t">Week 3 — The Weekly Rhythm</div><div class="d">The check-in, the counts, the 1-on-1s — and what gets flagged the same day.</div><span class="chip lock">LOCKED</span></button>
+  <button class="card"><div class="t">Week 4 — The Lines You Don't Cross</div><div class="d">No refunds, discounts, price changes, or pay calls — and when to escalate, the same day.</div><span class="chip lock">LOCKED</span></button>
 </div>
 
 <div class="view" id="v-map">
