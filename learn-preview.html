@@ -80,6 +80,9 @@ h2{font-size:24px;margin-bottom:6px}
       <li><b>Build your talk list from the numbers</b> — who's not upselling, whose services are low. That tells you what the meeting needs to teach.</li>
       <li><b>Keep a bulletin all month</b> — every error, every small thing, written down as it happens. By meeting day, your agenda is already built.</li>
     </ul>
+    <p style="margin-top:16px"><b>See it work:</b> your bulletin says <i>“Manny — 2 upsells all month.”</i> That becomes a meeting topic: <i>how we offer a product at the chair.</i> The number found the topic — nobody got called out.</p>
+    <p style="margin-top:12px"><b>Teach the topic, never the person.</b> In the group, you teach the skill. If one barber needs a correction, that's a one-on-one — after the meeting. That's how it stays family.</p>
+    <p style="margin-top:12px"><b>Close the loop.</b> Everybody leaves with <b>one thing to practice</b>. And the next meeting opens by checking last month's practice — before anything new.</p>
   </div>
   <div id="quiz"></div>
   <button class="bigbtn" id="grade">CHECK MY ANSWERS</button>
@@ -94,11 +97,11 @@ document.querySelectorAll('[data-go]').forEach(function(b){
   });
 });
 var QS = [
-  {q:'When does the meeting update go out?', opts:['The day before the meeting','The 4th week of the month','The morning of the meeting','It doesn\u2019t — people just show up'], a:1},
-  {q:'Why do we order food for the meeting?', opts:['It\u2019s a reward for good numbers','So the meeting feels like family, not corporate','To keep people from leaving early','It\u2019s a tax write-off'], a:1},
-  {q:'Where does your talk list come from?', opts:['A corporate handbook','Whatever you remember that day','The numbers — low upsells, low services — and errors you noted all month','The loudest barber\u2019s complaints'], a:2},
-  {q:'What\u2019s the bulletin for?', opts:['Posting the schedule','Writing down small things and errors as they happen, so the agenda builds itself','Client complaints only','Inventory counts'], a:1},
-  {q:'The shop closes at 8. When does the meeting start?', opts:['8:30, after everyone cleans','Whenever the last client leaves','7:30 — the last 30 minutes before closing are blocked for it','Meetings are on a day off'], a:2}
+  {q:'When does the meeting update go out?', opts:['The day before the meeting','The 4th week of the month','The morning of the meeting','It doesn\u2019t \u2014 people just show up'], a:1},
+  {q:'What goes on the bulletin?', opts:['Only the schedule','Small things and errors, written down as they happen all month','Client complaints only','Inventory counts'], a:1},
+  {q:'Manny had 2 upsells all month. In the meeting, you\u2026', opts:['Call him out so he learns','Skip it \u2014 it\u2019s awkward','Teach the whole group how to offer a product at the chair \u2014 his talk is one-on-one, after','Take upsells off his station'], a:2},
+  {q:'What does everybody leave the meeting with?', opts:['A warning','One thing to practice before the next meeting','A new schedule','Nothing \u2014 the food was the point'], a:1},
+  {q:'How does the NEXT meeting open?', opts:['With brand-new topics','By checking what everybody practiced from last month','With the food order','It doesn\u2019t matter, meetings are separate'], a:1}
 ];
 var quiz = document.getElementById('quiz');
 QS.forEach(function(item, qi){
