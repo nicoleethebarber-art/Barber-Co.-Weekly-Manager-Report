@@ -258,8 +258,9 @@ function renderCards(){
   var box = document.getElementById('wk-cards'); box.innerHTML = '';
   curWeek.cards.forEach(function(c, i){
     var d = document.createElement('div'); d.className = 'scard' + (READ[curWeek.n][i] ? ' read' : '');
+    var sep = (/[.:]$/.test(c[0]) || /^[A-Z“]/.test(c[1])) ? ' ' : ' — ';
     d.innerHTML = '<button class="sh"><span class="st">' + esc(c[0]) + '</span><span class="ck">' + (READ[curWeek.n][i] ? '✓' : '') + '</span></button>' +
-      '<div class="sb2"><b>' + esc(c[0]) + '</b> ' + esc(c[1]) + '</div>';
+      '<div class="sb2"><b>' + esc(c[0]) + '</b>' + sep + esc(c[1]) + '</div>';
     d.querySelector('.sh').addEventListener('click', function(){
       d.classList.toggle('open');
       if (!READ[curWeek.n][i]) { READ[curWeek.n][i] = true; d.classList.add('read'); d.querySelector('.ck').textContent = '✓'; }
