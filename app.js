@@ -1151,6 +1151,7 @@
       // chooseEdgewater/choosePinecrest/chooseStudio removed Dec 1, 2026 — check-ins live in Team Tasks now.
       $("#chooseDash").addEventListener("click", showDash);
       $("#chooseTeam").addEventListener("click", showTeam);
+      $("#chooseLogout").addEventListener("click", doLogout);
     }
   }
 
@@ -2414,6 +2415,7 @@
 
   var ttView = null;        // nicole | dario | juan | krystal | barbers | none
   var ttMode = "tasks";       // menu | tasks | learn (per-person post-login menu, Dec 4, 2026)
+  var ttReadOnly = false;     // viewing someone else's page: look, don't touch (Dec 8, 2026)
   var ttWeek = 1;           // selected Week 1–4 tab
   var ttFlash = "";         // one-time confirmation line shown after a save
   var ttServer = null;      // backend data (null until a successful read)
@@ -2573,6 +2575,19 @@
     ttPost({ action: "taskcheck", type: "taskcheck", check: { person: person, weekKey: weekKey, itemKey: itemKey, done: !!done } });
   }
 
+  // Log Out (Dec 8, 2026 — Nicole): end the session right away and return to
+  // the login screen, so the next person (Nicole / Dario / Juan / Krystal)
+  // can sign in on the same phone instead of waiting for the session to end.
+  function doLogout() {
+    clearSession(); session = null;
+    ttView = null; ttMode = "menu"; ttReadOnly = false;
+    ["#chooserCard", "#teamCard", "#dashCard", "#officeCard", "#areaCard", "#kCard", "#locCard"].forEach(function (s) { var el = $(s); if (el) el.style.display = "none"; });
+    form.style.display = "none";
+    showGate();
+    gateShow("loginView");
+    window.scrollTo(0, 0);
+  }
+
   // ---- Page shell -----------------------------------------------------------
   function showTeam() {
     $("#gateCard").style.display = "none";
@@ -2588,6 +2603,7 @@
       showTeam.__init = true;
       if (typeof LN !== "undefined" && LN.setExit) LN.setExit(function () { ttMode = "menu"; ttRender(); });
       $("#ttBack").addEventListener("click", showChooser);
+      $("#ttLogout").addEventListener("click", doLogout);
       $("#ttBody").addEventListener("input", function () { ttFormDirty = true; });
     }
     var role = ttMyRole();
@@ -2632,6 +2648,7 @@
   function ttRender() {
     var body = $("#ttBody");
     var role = ttMyRole();
+    ttReadOnly = role !== "admin" && !!ttView && ttView !== role && ttView !== "barbers" && ttView !== "none";
     var h = "";
     if (ttFlash) { h += '<div class="tt-flash">' + escapeHtml(ttFlash) + "</div>"; ttFlash = ""; }
 
@@ -2643,10 +2660,13 @@
       if (ttMode === "learn") { body.innerHTML = '<div id="lnRoot"></div>'; LN.renderInto($("#lnRoot", body), ttView, TT_MENU_NAMES[ttView]); return; }
     }
 
-    // Person switcher: admin sees everyone; Dario/Juan also get the Barbers view.
+    // Person switcher: admin sees everyone; Dario also gets the Barbers view.
+    // Dec 8, 2026 (Nicole): Juan ALSO gets everyone's pages — view-only
+    // (ttReadOnly below), so he can look but only the owner can change them.
     var views = null;
     if (role === "admin") views = [["nicole", "Nicole"], ["dario", "Dario"], ["juan", "Juan"], ["krystal", "Krystal"], ["barbers", "Barbers"]];
-    else if (role === "dario" || role === "juan") views = [[role, "My Page"], ["barbers", "Barbers"]];
+    else if (role === "juan") views = [["juan", "Juan"], ["dario", "Dario"], ["nicole", "Nicole"], ["krystal", "Krystal"], ["barbers", "Barbers"]];
+    else if (role === "dario") views = [[role, "My Page"], ["barbers", "Barbers"]];
     if (views) {
       h += '<div class="tt-tabs ' + (views.length > 4 ? "c5" : "c4") + '" style="grid-template-columns:repeat(' + views.length + ',1fr)">';
       views.forEach(function (v) {
@@ -2685,6 +2705,7 @@
       var total = (content.match(/data-ttcheck=/g) || []).length;
       var doneN = (content.match(/data-ttcheck="[^"]*"[^>]* checked/g) || []).length;
       if (total > 0) h += '<div class="tt-prog"><div style="width:' + Math.round(doneN / total * 100) + '%"></div></div>';
+      if (ttReadOnly) h += '<p class="hint" style="text-align:center;margin:6px 0 0">View only — this is ' + meta[0] + "'s page; only their login can change it.</p>";
     }
     h += content;
 
@@ -2693,6 +2714,14 @@
   }
 
   function ttBind(body) {
+    // View-only pages (Dec 8, 2026): disable every control except the
+    // person/week tabs, so a viewer can't check off or submit for someone else.
+    if (ttReadOnly) {
+      $$("input, select, textarea, button", body).forEach(function (el) {
+        if (el.hasAttribute("data-ttview") || el.hasAttribute("data-ttweek") || el.id === "ttMenuBack") return;
+        el.disabled = true;
+      });
+    }
     $$("[data-ttview]", body).forEach(function (b) {
       b.addEventListener("click", function () { ttView = b.getAttribute("data-ttview"); ttFormDirty = false; ttRender(); });
     });
