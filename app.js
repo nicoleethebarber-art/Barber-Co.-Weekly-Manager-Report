@@ -1750,6 +1750,39 @@
     if (dcGroup) dcGroup.style.display = locDeepCleanApplies() ? "" : "none";
     // Default to full check-in; manager can switch to shop-check-only (inventory is monthly).
     locPickMode(false);
+    fillLocMyTasks(location);
+  }
+
+  // Dec 12, 2026 (Nicole): the weekly check-in opens with the signed-in
+  // person's OWN duties + assigned tasks for the current week, pulled from
+  // the same Team Tasks data — nobody sees anyone else's responsibilities.
+  // Shows only when the signed-in person owns this check-in (Dario →
+  // Pinecrest, Juan → Edgewater); hidden for Nicole covering a check-in.
+  function fillLocMyTasks(location) {
+    var box = $("#locMyTasks");
+    if (!box) return;
+    var role = ttMyRole();
+    var mine = (role === "dario" && location === "Pinecrest") ? "dario"
+             : (role === "juan" && location === "Miami / Edgewater") ? "juan" : null;
+    if (!mine) { box.style.display = "none"; box.innerHTML = ""; return; }
+    var tab = ttCurrentTab();
+    var duties = mine === "dario" ? TT_DUTIES_DARIO : TT_DUTIES_JUAN;
+    var rows = ttDutyRows(mine, duties, tab, true) + ttAssignedRows(mine, tab);
+    if (!rows) { box.style.display = "none"; box.innerHTML = ""; return; }
+    box.innerHTML = '<div class="group"><h3>📋 Your tasks this week — Week ' + tab + "</h3>" + rows + "</div>";
+    box.style.display = "";
+    $$("[data-ttcheck]", box).forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var p = cb.getAttribute("data-ttperson"), wk = cb.getAttribute("data-ttweekkey"), k = cb.getAttribute("data-ttcheck");
+        if (k.indexOf("task:") === 0) {
+          ttLocal.taskDone[k.slice(5)] = cb.checked; ttSaveLocal();
+          ttPost({ action: "taskcheck", type: "taskcheck", check: { person: p, weekKey: wk, itemKey: k, done: cb.checked } });
+        } else {
+          ttSetCheck(p, wk, k, cb.checked);
+        }
+        fillLocMyTasks(location);
+      });
+    });
   }
 
   function locFail(msg) {
@@ -2387,18 +2420,20 @@
     { key: "inventory", label: "Inventory count", dueOff: 6, dueText: "Due Sunday", weeks: [2] },
     { key: "supplyorder", label: "Supply order from the Week 2 count", dueOff: 6, dueText: "Due Sunday", weeks: [3] }
   ];
-  function ttDutyRows(person, duties, tab) {
+  function ttDutyRows(person, duties, tab, noGo) {
     var wk = ttWeekKey(tab), h = "";
     duties.forEach(function (d) {
       if (d.weeks.indexOf(tab) < 0) return;
       var done = ttCheckDone(person, wk, "duty_" + d.key);
       var cls = ttClassify(done, tab, ttDue(tab, d.dueOff, 23, 59));
-      var row = '<label class="tt-check"' + (d.go ? ' style="flex:1;margin-bottom:0"' : "") + '><input type="checkbox" data-ttcheck="duty_' + d.key + '" data-ttperson="' + person + '" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
+      var row = '<label class="tt-check"' + (d.go && !noGo ? ' style="flex:1;margin-bottom:0"' : "") + '><input type="checkbox" data-ttcheck="duty_' + d.key + '" data-ttperson="' + person + '" data-ttweekkey="' + wk + '"' + (done ? " checked" : "") + ">" +
         '<span class="tt-check-label">' + escapeHtml(d.label) + ttStatusTag(cls, d.dueText) + "</span></label>";
       // Duties that ARE a location check-in (Dario's shop check, Juan's
       // Tuesday check-in) get an Open button that leads straight into the
       // existing check-in form, pre-set to their location (Dec 1, 2026).
-      if (d.go) {
+      // noGo (the check-in's own tasks panel) skips the button — the person
+      // is already inside that check-in.
+      if (d.go && !noGo) {
         h += '<div style="display:flex;gap:8px;align-items:stretch;margin-bottom:10px">' + row +
           '<button type="button" class="submit" id="' + d.go + '" style="width:auto;padding:0 18px;background:#2e2c28;color:var(--gold)">Open →</button></div>';
       } else {
@@ -2648,6 +2683,10 @@
   function ttRender() {
     var body = $("#ttBody");
     var role = ttMyRole();
+    // Dec 12, 2026 (Nicole): Team Tasks is locked to each person — a
+    // non-admin login can only ever land on its own page, whatever path
+    // led here. (Replaces the Dec 8 view-only cross-access for Juan.)
+    if (role !== "admin" && role !== "other" && ttView !== role) ttView = role;
     ttReadOnly = role !== "admin" && !!ttView && ttView !== role && ttView !== "barbers" && ttView !== "none";
     var h = "";
     if (ttFlash) { h += '<div class="tt-flash">' + escapeHtml(ttFlash) + "</div>"; ttFlash = ""; }
@@ -2660,13 +2699,11 @@
       if (ttMode === "learn") { body.innerHTML = '<div id="lnRoot"></div>'; LN.renderInto($("#lnRoot", body), ttView, TT_MENU_NAMES[ttView]); return; }
     }
 
-    // Person switcher: admin sees everyone; Dario also gets the Barbers view.
-    // Dec 8, 2026 (Nicole): Juan ALSO gets everyone's pages — view-only
-    // (ttReadOnly below), so he can look but only the owner can change them.
+    // Person switcher: Nicole (admin) only — she sees everyone. Everyone
+    // else is locked to their own page (Dec 12, 2026 — Nicole), so no
+    // switcher is rendered for them at all.
     var views = null;
     if (role === "admin") views = [["nicole", "Nicole"], ["dario", "Dario"], ["juan", "Juan"], ["krystal", "Krystal"], ["barbers", "Barbers"]];
-    else if (role === "juan") views = [["juan", "Juan"], ["dario", "Dario"], ["nicole", "Nicole"], ["krystal", "Krystal"], ["barbers", "Barbers"]];
-    else if (role === "dario") views = [[role, "My Page"], ["barbers", "Barbers"]];
     if (views) {
       h += '<div class="tt-tabs ' + (views.length > 4 ? "c5" : "c4") + '" style="grid-template-columns:repeat(' + views.length + ',1fr)">';
       views.forEach(function (v) {
